@@ -29,12 +29,20 @@ struct Tab {
 
 impl Tab {
     fn record_address(&mut self, address: &str) {
-        if self.history.get(self.history_index).is_some_and(|current| current == address) {
+        if self
+            .history
+            .get(self.history_index)
+            .is_some_and(|current| current == address)
+        {
             return;
         }
         if self.history_index > 0 && self.history[self.history_index - 1] == address {
             self.history_index -= 1;
-        } else if self.history.get(self.history_index + 1).is_some_and(|next| next == address) {
+        } else if self
+            .history
+            .get(self.history_index + 1)
+            .is_some_and(|next| next == address)
+        {
             self.history_index += 1;
         } else {
             self.history.truncate(self.history_index + 1);
@@ -49,8 +57,11 @@ const SETTINGS_PANEL_ID: usize = usize::MAX;
 pub fn run() -> wry::Result<()> {
     let mut preferences = crate::state::preferences();
     let (mut saved_active, mut saved_addresses) = crate::state::session();
-    let removed_settings = saved_addresses.iter().take(saved_active)
-        .filter(|address| address.as_str() == browser::SETTINGS_ADDRESS).count();
+    let removed_settings = saved_addresses
+        .iter()
+        .take(saved_active)
+        .filter(|address| address.as_str() == browser::SETTINGS_ADDRESS)
+        .count();
     saved_active = saved_active.saturating_sub(removed_settings);
     saved_addresses.retain(|address| address != browser::SETTINGS_ADDRESS);
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
@@ -102,22 +113,39 @@ pub fn run() -> wry::Result<()> {
         let id = next_tab_id;
         next_tab_id += 1;
         if let Ok(view) = browser::create_page(
-            &window, proxy.clone(), id, &address, browser::page_bounds(width, height),
+            &window,
+            proxy.clone(),
+            id,
+            &address,
+            browser::page_bounds(width, height),
         ) {
             let _ = view.set_visible(false);
             let internal = address.starts_with("elite://");
             tabs.push(Tab {
                 id,
-                title: if address == browser::SETTINGS_ADDRESS { "Ayarlar" } else { "Yeni Sekme" }.to_owned(),
+                title: if address == browser::SETTINGS_ADDRESS {
+                    "Ayarlar"
+                } else {
+                    "Yeni Sekme"
+                }
+                .to_owned(),
                 address: address.clone(),
-                history: if address == browser::NEW_TAB_ADDRESS { vec![address.clone()] }
-                    else { vec![browser::NEW_TAB_ADDRESS.to_owned(), address.clone()] },
+                history: if address == browser::NEW_TAB_ADDRESS {
+                    vec![address.clone()]
+                } else {
+                    vec![browser::NEW_TAB_ADDRESS.to_owned(), address.clone()]
+                },
                 history_index: usize::from(address != browser::NEW_TAB_ADDRESS),
                 awaiting_location: !internal,
                 icon: String::new(),
-                sleep_when_inactive: true, sleep_pending: false, suspended: false,
-                created_at: Instant::now(), ready_logged: false,
-                memory_bytes: None, process_memory_bytes: None, process_memory_requested_at: None,
+                sleep_when_inactive: true,
+                sleep_pending: false,
+                suspended: false,
+                created_at: Instant::now(),
+                ready_logged: false,
+                memory_bytes: None,
+                process_memory_bytes: None,
+                process_memory_requested_at: None,
                 view,
             });
         }
@@ -185,7 +213,9 @@ pub fn run() -> wry::Result<()> {
                 let _ = crate::state::save_preferences(preferences);
                 for tab in &tabs {
                     if tab.address == browser::NEW_TAB_ADDRESS {
-                        let _ = tab.view.evaluate_script(&format!("window.setShowAdd({value})"));
+                        let _ = tab
+                            .view
+                            .evaluate_script(&format!("window.setShowAdd({value})"));
                     }
                 }
             }
@@ -195,38 +225,56 @@ pub fn run() -> wry::Result<()> {
                 } else {
                     let (width, height) = window_size(&window);
                     settings_panel = browser::create_page(
-                        &window, proxy.clone(), SETTINGS_PANEL_ID, browser::SETTINGS_ADDRESS,
+                        &window,
+                        proxy.clone(),
+                        SETTINGS_PANEL_ID,
+                        browser::SETTINGS_ADDRESS,
                         browser::settings_panel_bounds(width, height),
-                    ).ok();
+                    )
+                    .ok();
                 }
             }
             Event::UserEvent(UserEvent::CloseSettingsPanel) => {
                 settings_panel = None;
             }
-            Event::UserEvent(UserEvent::ClearHistory { tab_id }) => {
+            Event::UserEvent(UserEvent::ClearBrowsingData { tab_id }) => {
                 if tab_id == SETTINGS_PANEL_ID {
                     if let Some(panel) = settings_panel.as_ref() {
-                        browser::clear_history(panel, tab_id, proxy.clone());
+                        browser::clear_browsing_data(panel, tab_id, proxy.clone());
                     }
-                } else if let Some(tab) = tabs.iter().find(|tab| tab.id == tab_id && tab.address == browser::SETTINGS_ADDRESS) {
-                    browser::clear_history(&tab.view, tab_id, proxy.clone());
+                } else if let Some(tab) = tabs
+                    .iter()
+                    .find(|tab| tab.id == tab_id && tab.address == browser::SETTINGS_ADDRESS)
+                {
+                    browser::clear_browsing_data(&tab.view, tab_id, proxy.clone());
                 }
             }
-            Event::UserEvent(UserEvent::HistoryCleared { tab_id, success }) => {
+            Event::UserEvent(UserEvent::BrowsingDataCleared { tab_id, success }) => {
                 if success {
                     for tab in &mut tabs {
                         tab.history = vec![tab.address.clone()];
                         tab.history_index = 0;
                         tab.awaiting_location = false;
+                        tab.memory_bytes = None;
+                        tab.process_memory_bytes = None;
+                        tab.process_memory_requested_at = None;
+                        if tab.address.starts_with("https://") || tab.address.starts_with("http://")
+                        {
+                            let _ = tab.view.load_url(&tab.address);
+                        }
                     }
                 }
                 if tab_id == SETTINGS_PANEL_ID {
                     if let Some(panel) = settings_panel.as_ref() {
-                        let _ = panel.evaluate_script(&format!("window.historyResult?.({success})"));
+                        let _ =
+                            panel.evaluate_script(&format!("window.dataClearResult?.({success})"));
                     }
                 } else if let Some(tab) = tabs.iter().find(|tab| tab.id == tab_id) {
-                    let _ = tab.view.evaluate_script(&format!("window.historyResult?.({success})"));
+                    let _ = tab
+                        .view
+                        .evaluate_script(&format!("window.dataClearResult?.({success})"));
                 }
+                update_toolbar(&toolbar, &tabs, active_tab);
             }
             Event::UserEvent(UserEvent::Navigate(address)) => {
                 if tabs[active_tab].id == 0 {
@@ -254,14 +302,17 @@ pub fn run() -> wry::Result<()> {
                 panel_layout = None;
                 if tabs[active_tab].address == browser::NEW_TAB_ADDRESS {
                     let shortcuts = crate::shortcuts::base64(crate::shortcuts::load().as_bytes());
-                    let _ = tabs[active_tab].view.evaluate_script(
-                        &format!("window.refreshNewTab('{shortcuts}')")
-                    );
+                    let _ = tabs[active_tab]
+                        .view
+                        .evaluate_script(&format!("window.refreshNewTab('{shortcuts}')"));
                 } else if tabs[active_tab].address == browser::SETTINGS_ADDRESS {
                     let (width, height) = window_size(&window);
                     if let Ok(view) = browser::create_page(
-                        &window, proxy.clone(), tabs[active_tab].id,
-                        browser::SETTINGS_ADDRESS, browser::page_bounds(width, height),
+                        &window,
+                        proxy.clone(),
+                        tabs[active_tab].id,
+                        browser::SETTINGS_ADDRESS,
+                        browser::page_bounds(width, height),
                     ) {
                         tabs[active_tab].view = view;
                     }
@@ -473,7 +524,12 @@ pub fn run() -> wry::Result<()> {
                         tab.record_address(&address);
                     }
                     if tab.address != address {
-                        if !tab.address.split('/').take(3).eq(address.split('/').take(3)) {
+                        if !tab
+                            .address
+                            .split('/')
+                            .take(3)
+                            .eq(address.split('/').take(3))
+                        {
                             tab.icon.clear();
                         }
                         tab.memory_bytes = None;
@@ -541,14 +597,24 @@ pub fn run() -> wry::Result<()> {
         if panel_layout != Some(layout) {
             let content_width = if settings_panel.is_some() {
                 width.saturating_sub(browser::settings_panel_width(width))
-            } else { width };
-            let _ = tabs[active_tab].view.set_bounds(browser::page_bounds(content_width, height));
+            } else {
+                width
+            };
+            let _ = tabs[active_tab]
+                .view
+                .set_bounds(browser::page_bounds(content_width, height));
             if let Some(panel) = settings_panel.as_ref() {
                 let _ = panel.set_bounds(browser::settings_panel_bounds(width, height));
             }
             panel_layout = Some(layout);
         }
-        let session = (active_tab, tabs.iter().skip(1).map(|tab| tab.address.clone()).collect::<Vec<_>>());
+        let session = (
+            active_tab,
+            tabs.iter()
+                .skip(1)
+                .map(|tab| tab.address.clone())
+                .collect::<Vec<_>>(),
+        );
         if last_session.as_ref() != Some(&session) {
             match crate::state::save_session(session.0, &session.1) {
                 Ok(()) => last_session = Some(session),
@@ -595,7 +661,12 @@ fn move_in_history(
             return;
         };
         tab.view = view;
-        tab.title = if address == browser::SETTINGS_ADDRESS { "Ayarlar" } else { "Yeni Sekme" }.to_owned();
+        tab.title = if address == browser::SETTINGS_ADDRESS {
+            "Ayarlar"
+        } else {
+            "Yeni Sekme"
+        }
+        .to_owned();
     } else if !tab.address.starts_with("elite://") && tab.address != "about:blank" {
         browser::run_page_action(&tab.view, if direction < 0 { "back" } else { "forward" });
     } else if tab.view.load_url(&address).is_err() {

@@ -1,13 +1,12 @@
 use tao::{event_loop::EventLoopProxy, window::Window};
 #[cfg(target_os = "windows")]
 use webview2_com::{
-    CoTaskMemPWSTR, GetProcessExtendedInfosCompletedHandler,
+    ClearBrowsingDataCompletedHandler, CoTaskMemPWSTR, GetProcessExtendedInfosCompletedHandler,
     Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_13, ICoreWebView2Profile2,
-        ICoreWebView2Environment13, COREWEBVIEW2_BROWSING_DATA_KINDS, COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
-        COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY,
+        ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_13, ICoreWebView2Environment13,
+        ICoreWebView2Profile2,
     },
-    TrySuspendCompletedHandler, ClearBrowsingDataCompletedHandler,
+    TrySuspendCompletedHandler,
 };
 #[cfg(target_os = "windows")]
 use windows::{
@@ -45,8 +44,8 @@ pub enum UserEvent {
     ToggleSettingsPanel,
     CloseSettingsPanel,
     ToolbarReady,
-    ClearHistory { tab_id: usize },
-    HistoryCleared { tab_id: usize, success: bool },
+    ClearBrowsingData { tab_id: usize },
+    BrowsingDataCleared { tab_id: usize, success: bool },
     Navigate(String),
     Back,
     Forward,
@@ -223,13 +222,22 @@ pub fn create_page(
     let page = WebViewBuilder::new()
         .with_bounds(bounds)
         .with_transparent(address == SETTINGS_ADDRESS)
-        .with_background_color(if address == SETTINGS_ADDRESS { (17, 17, 17, 0) } else { (17, 17, 17, 255) });
+        .with_background_color(if address == SETTINGS_ADDRESS {
+            (17, 17, 17, 0)
+        } else {
+            (17, 17, 17, 255)
+        });
     let is_new_tab = address == NEW_TAB_ADDRESS;
     let page = if address == SETTINGS_ADDRESS {
         let prefs = crate::state::preferences();
-        page.with_html(localized_html(include_str!("settings.html"))
-            .replace("__ELITE_TOKEN__", &shortcut_token)
-            .replace("__SHOW_ADD__", if prefs.show_add { "true" } else { "false" }))
+        page.with_html(
+            localized_html(include_str!("settings.html"))
+                .replace("__ELITE_TOKEN__", &shortcut_token)
+                .replace(
+                    "__SHOW_ADD__",
+                    if prefs.show_add { "true" } else { "false" },
+                ),
+        )
     } else if is_new_tab {
         let background = crate::shortcuts::base64(include_bytes!("../assets/bg1.jpeg"));
         let shortcuts = crate::shortcuts::base64(crate::shortcuts::load().as_bytes());
@@ -237,7 +245,14 @@ pub fn create_page(
             localized_html(include_str!("newtab.html"))
                 .replace("__ELITE_TOKEN__", &shortcut_token)
                 .replace("__BACKGROUND__", &background)
-                .replace("__SHOW_ADD__", if crate::state::preferences().show_add { "true" } else { "false" })
+                .replace(
+                    "__SHOW_ADD__",
+                    if crate::state::preferences().show_add {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                )
                 .replace("__SHORTCUTS__", &shortcuts),
         )
     } else {
@@ -256,23 +271,35 @@ pub fn create_page(
                 }
                 return;
             }
-            let event = if let Some(language) = action.strip_prefix("language:").and_then(crate::state::Language::parse) {
+            let event = if let Some(language) = action
+                .strip_prefix("language:")
+                .and_then(crate::state::Language::parse)
+            {
                 Some(UserEvent::SetLanguage(language))
             } else if let Some(value) = action.strip_prefix("show-add:") {
                 Some(UserEvent::SetShowAdd(value == "1"))
             } else if action == "close-panel" {
                 Some(UserEvent::CloseSettingsPanel)
-            } else if action == "clear-history" {
-                Some(UserEvent::ClearHistory { tab_id })
+            } else if action == "clear-browsing-data" {
+                Some(UserEvent::ClearBrowsingData { tab_id })
             } else if let Some(icon) = action.strip_prefix("icon:") {
-                if icon.starts_with("https://") || icon.starts_with("http://") || icon.starts_with("data:image/") {
-                    Some(UserEvent::IconChanged { tab_id, icon: icon.to_owned() })
+                if icon.starts_with("https://")
+                    || icon.starts_with("http://")
+                    || icon.starts_with("data:image/")
+                {
+                    Some(UserEvent::IconChanged {
+                        tab_id,
+                        icon: icon.to_owned(),
+                    })
                 } else {
                     None
                 }
             } else if let Some(address) = action.strip_prefix("location:") {
                 if address.starts_with("https://") || address.starts_with("http://") {
-                    Some(UserEvent::AddressChanged { tab_id, address: address.to_owned() })
+                    Some(UserEvent::AddressChanged {
+                        tab_id,
+                        address: address.to_owned(),
+                    })
                 } else {
                     None
                 }
@@ -388,29 +415,32 @@ pub fn run_page_action(view: &WebView, action: &str) {
     let _ = view.evaluate_script(script);
 }
 
-pub fn clear_history(view: &WebView, tab_id: usize, proxy: EventLoopProxy<UserEvent>) {
+pub fn clear_browsing_data(view: &WebView, tab_id: usize, proxy: EventLoopProxy<UserEvent>) {
     #[cfg(target_os = "windows")]
     {
-        let start = || -> Option<()> {
-            let core = unsafe { view.controller().CoreWebView2() }.ok()?;
-            let core = core.cast::<ICoreWebView2_13>().ok()?;
-            let profile = unsafe { core.Profile() }.ok()?.cast::<ICoreWebView2Profile2>().ok()?;
+        let start = || -> windows::core::Result<()> {
+            let core = unsafe { view.controller().CoreWebView2()? };
+            let core = core.cast::<ICoreWebView2_13>()?;
+            let profile = unsafe { core.Profile()? }.cast::<ICoreWebView2Profile2>()?;
             let callback_proxy = proxy.clone();
             let handler = ClearBrowsingDataCompletedHandler::create(Box::new(move |result| {
-                let _ = callback_proxy.send_event(UserEvent::HistoryCleared {
-                    tab_id, success: result.is_ok(),
+                if let Err(error) = &result {
+                    eprintln!("Could not clear WebView2 profile data: {error}");
+                }
+                let _ = callback_proxy.send_event(UserEvent::BrowsingDataCleared {
+                    tab_id,
+                    success: result.is_ok(),
                 });
                 Ok(())
             }));
-            let kinds = COREWEBVIEW2_BROWSING_DATA_KINDS(
-                COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY.0 |
-                COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY.0
-            );
-            unsafe { profile.ClearBrowsingData(kinds, &handler) }.ok()?;
-            Some(())
+            unsafe { profile.ClearBrowsingDataAll(&handler) }
         };
-        if start().is_none() {
-            let _ = proxy.send_event(UserEvent::HistoryCleared { tab_id, success: false });
+        if let Err(error) = start() {
+            eprintln!("Could not start clearing WebView2 profile data: {error}");
+            let _ = proxy.send_event(UserEvent::BrowsingDataCleared {
+                tab_id,
+                success: false,
+            });
         }
     }
 }

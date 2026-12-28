@@ -91,9 +91,9 @@
     function confirmMode(on) { clear.hidden = on; confirm.hidden = !on; cancel.hidden = !on; }
     clear.onclick = () => confirmMode(true);
     cancel.onclick = () => confirmMode(false);
-    confirm.onclick = () => { confirmMode(false); statusKey = 'clearing'; status.textContent = t(statusKey); send('clear-history'); };
+    confirm.onclick = () => { confirmMode(false); statusKey = 'clearing'; status.textContent = t(statusKey); send('clear-browsing-data'); };
     document.querySelector('#new-tab').onclick = () => send('new');
-    window.historyResult = success => {
+    window.dataClearResult = success => {
       statusKey = success ? 'cleared' : 'clearFailed'; status.textContent = t(statusKey);
       document.querySelector('#new-tab').hidden = !success;
     };

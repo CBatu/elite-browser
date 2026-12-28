@@ -7,16 +7,29 @@ pub struct Preferences {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Language { Tr, En, De, Es }
+pub enum Language {
+    Tr,
+    En,
+    De,
+    Es,
+}
 
 impl Language {
     pub fn code(self) -> &'static str {
-        match self { Self::Tr => "tr", Self::En => "en", Self::De => "de", Self::Es => "es" }
+        match self {
+            Self::Tr => "tr",
+            Self::En => "en",
+            Self::De => "de",
+            Self::Es => "es",
+        }
     }
     pub fn parse(value: &str) -> Option<Self> {
         match value {
-            "tr" => Some(Self::Tr), "en" => Some(Self::En),
-            "de" => Some(Self::De), "es" => Some(Self::Es), _ => None,
+            "tr" => Some(Self::Tr),
+            "en" => Some(Self::En),
+            "de" => Some(Self::De),
+            "es" => Some(Self::Es),
+            _ => None,
         }
     }
 }
@@ -53,7 +66,10 @@ pub fn preferences() -> Preferences {
     let mut lines = data.lines();
     Preferences {
         show_add: lines.next() == Some("1"),
-        language: lines.next().and_then(Language::parse).unwrap_or(Language::Tr),
+        language: lines
+            .next()
+            .and_then(Language::parse)
+            .unwrap_or(Language::Tr),
     }
 }
 
