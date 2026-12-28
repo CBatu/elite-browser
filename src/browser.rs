@@ -34,13 +34,17 @@ pub const SETTINGS_ADDRESS: &str = "elite://settings";
 fn localized_html(template: &str) -> String {
     template
         .replace("__I18N__", include_str!("i18n.js"))
+        .replace("__SITE_ICONS__", include_str!("site_icons.js"))
+        .replace("__TAB_RENDERER__", include_str!("tab_renderer.js"))
         .replace("__LANG__", crate::state::preferences().language.code())
+        .replace("__TAB_MODE__", crate::state::preferences().tab_mode.code())
 }
 
 #[derive(Debug)]
 pub enum UserEvent {
     SetShowAdd(bool),
     SetLanguage(crate::state::Language),
+    SetTabMode(crate::state::TabMode),
     ToggleSettingsPanel,
     CloseSettingsPanel,
     ToolbarReady,
@@ -65,11 +69,12 @@ pub enum UserEvent {
     MemoryUpdate { tab_id: usize, bytes: u64 },
     ProcessMemoryUpdate { tab_id: usize, bytes: u64 },
     AddressChanged { tab_id: usize, address: String },
+    NavigationStarted { tab_id: usize, address: String },
     IconChanged { tab_id: usize, icon: String },
     TitleChanged { tab_id: usize, title: String },
 }
 
-pub const TOOLBAR_HEIGHT: u32 = 94;
+pub const TOOLBAR_HEIGHT: u32 = 80;
 
 pub fn settings_panel_width(width: u32) -> u32 {
     380.min(width / 2).max(1)
@@ -207,6 +212,7 @@ pub fn create_page(
     bounds: Rect,
 ) -> wry::Result<WebView> {
     let title_proxy = proxy.clone();
+    let navigation_proxy = proxy.clone();
     let popup_proxy = proxy.clone();
     let shortcut_token = format!(
         "elite-{}-{}-{}",
@@ -221,6 +227,7 @@ pub fn create_page(
     let shortcut_proxy = proxy;
     let page = WebViewBuilder::new()
         .with_bounds(bounds)
+        .with_visible(false)
         .with_transparent(address == SETTINGS_ADDRESS)
         .with_background_color(if address == SETTINGS_ADDRESS {
             (17, 17, 17, 0)
@@ -271,7 +278,9 @@ pub fn create_page(
                 }
                 return;
             }
-            let event = if let Some(language) = action
+            let event = if let Some(mode) = action.strip_prefix("tab-mode:").and_then(crate::state::TabMode::parse) {
+                Some(UserEvent::SetTabMode(mode))
+            } else if let Some(language) = action
                 .strip_prefix("language:")
                 .and_then(crate::state::Language::parse)
             {
@@ -332,6 +341,14 @@ pub fn create_page(
                 let _ = shortcut_proxy.send_event(event);
             }
         })
+        .with_navigation_handler(move |address| {
+            if address.starts_with("https://") || address.starts_with("http://") {
+                let _ = navigation_proxy.send_event(UserEvent::NavigationStarted {
+                    tab_id, address: address.to_owned(),
+                });
+            }
+            true
+        })
         .with_new_window_req_handler(move |address| {
             if address.starts_with("https://") || address.starts_with("http://") {
                 let _ = popup_proxy.send_event(UserEvent::NewTab(address));
@@ -381,6 +398,7 @@ fn shortcut_script(token: &str) -> String {
   window.addEventListener('hashchange', reportLocation);
   window.addEventListener('DOMContentLoaded', reportLocation);
   window.addEventListener('DOMContentLoaded', reportIcon);
+  reportLocation();
   window.addEventListener('keydown', event => {{
     if (!event.isTrusted || !window.ipc) return;
     const key = event.key.toLowerCase();

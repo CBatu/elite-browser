@@ -52,123 +52,111 @@
     .address-wrap:focus-within { border-color: #777; }
     .settings, .window-control, .plus { flex-shrink: 0; }
     .window-control:last-child:hover { background: #823b3b; color: white; }
-    .shell { height: 100vh; padding: 3px 10px 5px; display: flex; flex-direction: column; justify-content: space-between; }
-    .row { margin-top: 0; height: 35px; }
+    .shell { height: 100vh; padding: 3px 10px; display: flex; flex-direction: column; justify-content: flex-start; gap: 3px; }
+    .tabs { flex: 0 0 32px; }
+    .row { margin-top: 0; height: 35px; flex: 0 0 35px; gap: 5px; }
+    .nav { width: 32px; height: 32px; display: grid; place-items: center; }
+    .nav svg { width: 20px; height: 20px; }
+    .tab-icon svg { width: 17px; height: 17px; }
+    .window-control { width: 34px; height: 30px; display: grid; place-items: center; }
+    .window-control svg { width: 17px; height: 17px; }
+    .tab-close { width: 22px; height: 22px; flex: 0 0 22px; }
+    .tab-close svg { width: 13px; height: 13px; }
+    .address-search { display: grid; place-items: center; width: 28px; height: 28px; padding: 4px; flex: 0 0 28px; color: #bbb; }
+    .address-search svg { width: 20px; height: 20px; }
+    .address-wrap { gap: 8px; padding-left: 7px; }
+    .tab-icon { position: relative; flex: 0 0 20px; width: 20px; height: 20px; overflow: hidden; contain: strict; }
+    .tab-icon img, .tab-icon svg { display: block; max-width: 100%; max-height: 100%; }
+    .tab-item { overflow: hidden; }
+    .tab-strip { overscroll-behavior-x: contain; }
+    .home-tab[hidden] { display: none; }
+    .tabs.fit .tab-strip { flex: 0 1 auto; overflow: hidden; }
+    .tabs.fit .tab-item { flex: 0 1 170px; min-width: 0; container-type: inline-size; overflow: hidden; }
+    .tabs.scroll .tab-strip { flex: 0 1 auto; overflow-x: auto; }
+    .tabs.scroll .tab-item { flex: 0 0 170px; }
+    @container (max-width: 88px) { .tab-lock { display: none; } }
+    @container (max-width: 55px) { .tab-close { display: none; } }
+    @container (max-width: 26px) { .tab-icon { display: none; } }
+    .tab-icon.brand-mark { background: transparent; }
   </style>
 </head>
 <body>
   <div class="shell">
     <div id="tabs" class="tabs"></div>
     <div class="row">
-      <button class="nav" id="back" data-i18n-title="back" data-i18n-label="back">&#x2039;</button>
-      <button class="nav" id="forward" data-i18n-title="forward" data-i18n-label="forward">&#x203a;</button>
-      <button class="nav" id="reload" data-i18n-title="reload" data-i18n-label="reload">&#x21bb;</button>
-      <label class="address-wrap"><span class="mark">&#x2315;</span><input id="address" spellcheck="false" autocomplete="off" data-i18n-label="address" data-i18n-placeholder="addressHint"></label>
+      <button class="nav" id="back" data-i18n-title="back" data-i18n-label="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+      <button class="nav" id="forward" data-i18n-title="forward" data-i18n-label="forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      <button class="nav" id="reload" data-i18n-title="reload" data-i18n-label="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg></button>
+      <div class="address-wrap">
+        <button type="button" id="address-search" class="address-search" data-i18n-label="search" data-i18n-title="search">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+        </button>
+        <input id="address" spellcheck="false" autocomplete="off" data-i18n-label="address" data-i18n-placeholder="addressHint">
+      </div>
       <div id="memory" class="memory-chip">JS -- MB</div>
     </div>
     <div id="notice" role="status" hidden>Soon.</div>
   </div>
   <script>__I18N__</script>
+  <script>__SITE_ICONS__</script>
   <script>
     const send = message => window.ipc.postMessage(message);
     const address = document.querySelector('#address');
+    function submitAddress() {
+      const value = address.value.trim();
+      if (!value) { address.focus(); return; }
+      send('navigate:' + value);
+      address.blur();
+    }
+    document.querySelector('#address-search').onclick = submitAddress;
     const notice = document.querySelector('#notice');
     address.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
-        send('navigate:' + address.value.trim());
-        address.blur();
+        submitAddress();
       }
     });
     document.querySelector('#back').onclick = () => send('back');
     document.querySelector('#forward').onclick = () => send('forward');
     document.querySelector('#reload').onclick = () => send('reload');
+    document.querySelector('.shell').addEventListener('dblclick', event => {
+      if (event.target.matches('.shell, .tabs, .spacer, .tab-strip')) send('maximize');
+    });
     const lockClosed = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.6 0h4.8V5a2.4 2.4 0 0 0-4.8 0z"/></svg>';
     const lockOpen = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 7V5a4 4 0 0 1 7.7-1.5l-1.5.6A2.4 2.4 0 0 0 6.6 5v2h5.9a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/></svg>';
     let previousActive = -1;
     let renderedNames = [], renderedActive = 0;
-    window.renderTabs = (names, activeIndex) => {
-      renderedNames = names; renderedActive = activeIndex;
-      const tabs = document.querySelector('#tabs');
-      const scrollLeft = tabs.querySelector('.tab-strip')?.scrollLeft || 0;
-      tabs.replaceChildren();
-      const homeIndex = names.findIndex(item => item.home);
-      if (homeIndex >= 0) {
-        const home = document.createElement('button');
-        home.className = 'home-tab' + (homeIndex === activeIndex ? ' active' : '');
-        home.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 7.5 8 2l6 5.5M4 6v8h3V10h2v4h3V6"/></svg>';
-        home.title = t('home');
-        home.setAttribute('aria-label', t('home'));
-        home.onclick = () => send('switch:' + homeIndex);
-        tabs.append(home);
-      }
-      const strip = document.createElement('div');
-      strip.className = 'tab-strip';
-      tabs.append(strip);
-      names.forEach((item, index) => {
-        if (item.home) return;
-        const tab = document.createElement('div');
-        tab.className = 'tab-item ' + (item.keepAwake ? 'awake' : 'asleep') + (index === activeIndex ? ' active' : '');
-        const icon = document.createElement('span');
-        icon.className = 'tab-icon';
-        icon.textContent = (item.title || 'W').trim().charAt(0) || 'W';
-        if (item.address === 'elite://newtab' || item.address === 'about:blank') {
-          icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12M5 4.5h1"/></svg>';
-        }
-        try {
-          const url = new URL(item.address);
-          if (url.protocol === 'http:' || url.protocol === 'https:') {
-            const image = document.createElement('img');
-            image.alt = '';
-            image.onload = () => icon.replaceChildren(image);
-            image.onerror = () => {
-              image.onerror = () => { image.remove(); };
-              image.src = url.origin + '/favicon.ico';
-            };
-            image.src = item.icon || url.origin + '/favicon.ico';
-          }
-        } catch (_) {}
-        const select = document.createElement('button');
-        const title = item.address === 'elite://newtab' ? t('newTab') : item.title;
-        select.className = 'tab-select'; select.textContent = title; select.title = title;
-        select.onclick = () => send('switch:' + index);
-        const lock = document.createElement('button');
-        lock.className = 'tab-lock';
-        lock.innerHTML = item.keepAwake ? lockOpen : lockClosed;
-        lock.title = item.keepAwake ? t('sleep') : t('keepAwake');
-        lock.setAttribute('aria-label', lock.title);
-        lock.onclick = () => send('awake:' + index);
-        const close = document.createElement('button');
-        close.className = 'tab-close'; close.textContent = '×'; close.title = t('closeTab');
-        close.onclick = () => send('close:' + index);
-        tab.append(icon, select, lock, close); strip.append(tab);
-      });
-      const add = document.createElement('button');
-      add.className = 'plus'; add.textContent = '+'; add.title = t('newTabAction'); add.onclick = () => send('new');
-      const spacer = document.createElement('div');
-      spacer.className = 'spacer';
-      spacer.onmousedown = () => send('drag-window');
-      spacer.ondblclick = () => send('maximize');
-      const settings = document.createElement('button');
-      settings.className = 'settings'; settings.textContent = t('settings');
-      settings.onclick = () => send('settings');
-      const minimize = document.createElement('button');
-      minimize.className = 'window-control'; minimize.textContent = '−'; minimize.title = t('minimize'); minimize.onclick = () => send('minimize');
-      const maximize = document.createElement('button');
-      maximize.className = 'window-control'; maximize.textContent = '□'; maximize.title = t('maximize'); maximize.onclick = () => send('maximize');
-      const exit = document.createElement('button');
-      exit.className = 'window-control'; exit.textContent = '×'; exit.title = t('closeWindow'); exit.onclick = () => send('window-close');
-      tabs.append(add, spacer, settings, minimize, maximize, exit);
-      strip.scrollLeft = scrollLeft;
-      if (previousActive !== activeIndex) {
-        const active = strip.querySelector('.tab-item.active');
-        if (active) {
-          if (active.offsetLeft < strip.scrollLeft) strip.scrollLeft = active.offsetLeft;
-          else if (active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth)
-            strip.scrollLeft = active.offsetLeft + active.offsetWidth - strip.clientWidth;
-        }
-      }
-      previousActive = activeIndex;
+    let tabMode = '__TAB_MODE__';
+    const tabBar = document.querySelector('#tabs');
+    tabBar.classList.add(tabMode);
+    let lastWheel = -Infinity, wheelCarry = 0, wheelTarget = null;
+    tabBar.addEventListener('wheel', event => {
+      if (tabMode !== 'scroll' || !event.target.closest('.tab-strip')) return;
+      let delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      if (!delta) return;
+      event.preventDefault();
+      if (event.deltaMode === 1) delta *= 16;
+      else if (event.deltaMode === 2) delta *= 100;
+      if (wheelCarry && Math.sign(wheelCarry) !== Math.sign(delta)) wheelCarry = 0;
+      wheelCarry += delta;
+      const now = performance.now();
+      if (now - lastWheel < 35 || Math.abs(wheelCarry) < 55) return;
+      lastWheel = now;
+      const direction = Math.sign(wheelCarry);
+      wheelCarry = 0;
+      const current = wheelTarget ?? renderedActive;
+      const next = Math.max(0, Math.min(renderedNames.length - 1, current + direction));
+      wheelTarget = next;
+      if (next !== current) send('switch:' + next);
+    }, { passive: false });
+    window.setTabMode = mode => {
+      if (!['fit', 'scroll'].includes(mode)) return;
+      tabMode = mode;
+      tabBar.classList.remove('fit', 'scroll');
+      tabBar.classList.add(mode);
+      previousActive = -1;
+      window.renderTabs(renderedNames, renderedActive);
     };
+    __TAB_RENDERER__
     window.onLanguageChanged = () => window.renderTabs(renderedNames, renderedActive);
     window.setAddress = (value, force = false) => {
       if (force || document.activeElement !== address) address.value = value.startsWith('elite://') || value.startsWith('data:text/html') ? '' : value;
@@ -180,7 +168,7 @@
       document.querySelector('#memory').textContent = (hasProcess ? 'RAM ' + format(processBytes) + ' · ' : '') + 'JS ' + (hasJs ? format(jsBytes) : '-- MB');
     };
     window.focusAddress = () => { address.focus(); address.select(); };
-    window.renderTabs([{title:'Yeni Sekme', keepAwake:false}], 0);
+    window.renderTabs([{id:0, title:'Home', home:true, keepAwake:false}], 0);
     window.setAddress('');
     window.addEventListener('keydown', event => {
       if (event.ctrlKey && event.key.toLowerCase() === 'l') { event.preventDefault(); address.focus(); address.select(); }

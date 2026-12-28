@@ -11,7 +11,9 @@ const translations = {
     optionalName:'Ad (isteğe bağlı)', siteName:'Site adı', add:'Ekle', invalidUrl:'Geçerli bir site adresi yazın.',
     remove:'Kısayolu kaldır', newTabAction:'Yeni sekme', closeTab:'Sekmeyi kapat',
     keepAwake:'Arka planda çalıştır', sleep:'Uykuya al', sleeping:'Boşta uyur',
-    minimize:'Simge durumuna küçült', maximize:'Ekranı kapla', closeWindow:'Tarayıcıyı kapat'
+    minimize:'Simge durumuna küçült', maximize:'Ekranı kapla', closeWindow:'Tarayıcıyı kapat',
+    tabLayout:'Sekme düzeni', tabLayoutInfo:'Çok sekme açıldığında üst çubuğun davranışını seç.',
+    fit:'Sığdır', scroll:'Kaydır'
   },
   en: {
     settings:'Settings', close:'Close', home:'Home', newTab:'New Tab', addSite:'Add site',
@@ -25,7 +27,9 @@ const translations = {
     optionalName:'Name (optional)', siteName:'Site name', add:'Add', invalidUrl:'Enter a valid site address.',
     remove:'Remove shortcut', newTabAction:'New tab', closeTab:'Close tab',
     keepAwake:'Run in background', sleep:'Put to sleep', sleeping:'Sleeps when inactive',
-    minimize:'Minimize', maximize:'Maximize', closeWindow:'Close browser'
+    minimize:'Minimize', maximize:'Maximize', closeWindow:'Close browser',
+    tabLayout:'Tab layout', tabLayoutInfo:'Choose how the tab bar behaves with many tabs.',
+    fit:'Fit', scroll:'Scroll'
   },
   de: {
     settings:'Einstellungen', close:'Schließen', home:'Startseite', newTab:'Neuer Tab', addSite:'Website hinzufügen',
@@ -39,7 +43,9 @@ const translations = {
     optionalName:'Name (optional)', siteName:'Website-Name', add:'Hinzufügen', invalidUrl:'Gültige Website-Adresse eingeben.',
     remove:'Verknüpfung entfernen', newTabAction:'Neuer Tab', closeTab:'Tab schließen',
     keepAwake:'Im Hintergrund ausführen', sleep:'In Ruhemodus versetzen', sleeping:'Ruht bei Inaktivität',
-    minimize:'Minimieren', maximize:'Maximieren', closeWindow:'Browser schließen'
+    minimize:'Minimieren', maximize:'Maximieren', closeWindow:'Browser schließen',
+    tabLayout:'Tab-Anordnung', tabLayoutInfo:'Verhalten der Tableiste bei vielen Tabs auswählen.',
+    fit:'Einpassen', scroll:'Scrollen'
   },
   es: {
     settings:'Ajustes', close:'Cerrar', home:'Inicio', newTab:'Nueva pestaña', addSite:'Añadir sitio',
@@ -53,9 +59,15 @@ const translations = {
     optionalName:'Nombre (opcional)', siteName:'Nombre del sitio', add:'Añadir', invalidUrl:'Escribe una dirección válida.',
     remove:'Quitar acceso directo', newTabAction:'Nueva pestaña', closeTab:'Cerrar pestaña',
     keepAwake:'Ejecutar en segundo plano', sleep:'Suspender', sleeping:'Se suspende al estar inactiva',
-    minimize:'Minimizar', maximize:'Maximizar', closeWindow:'Cerrar navegador'
+    minimize:'Minimizar', maximize:'Maximizar', closeWindow:'Cerrar navegador',
+    tabLayout:'Distribución de pestañas', tabLayoutInfo:'Elige cómo se comporta la barra con muchas pestañas.',
+    fit:'Ajustar', scroll:'Desplazar'
   }
 };
+Object.assign(translations.tr, { fitInfo:'Sekmeler alana sığar.', scrollInfo:'Sabit genişlikte gezin.' });
+Object.assign(translations.en, { fitInfo:'Fit tabs to the available space.', scrollInfo:'Keep tabs at a fixed width.' });
+Object.assign(translations.de, { fitInfo:'Tabs an den Platz anpassen.', scrollInfo:'Feste Tab-Breite beibehalten.' });
+Object.assign(translations.es, { fitInfo:'Ajustar al espacio disponible.', scrollInfo:'Mantener un ancho fijo.' });
 let currentLanguage = '__LANG__';
 function t(key) { return translations[currentLanguage]?.[key] || translations.tr[key] || key; }
 window.setLanguage = language => {

@@ -32,6 +32,42 @@
       border-radius: 8px; font: inherit; padding: 8px 11px;
     }
     select { width: 100%; margin-top: 12px; background-color: #29292e; }
+    .mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 13px; }
+    .mode-card {
+      position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+      padding: 10px; border: 1px solid #ffffff20; border-radius: 10px;
+      background: #ffffff08; cursor: pointer;
+    }
+    .mode-card:hover { background: #ffffff12; border-color: #ffffff38; }
+    .mode-card:has(input:checked) { border-color: #55b6a0; background: #55b6a016; }
+    .mode-card:focus-within { outline: 2px solid #81cbb9; outline-offset: 2px; }
+    .mode-card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .mode-preview {
+      display: flex; gap: 3px; align-items: center; overflow: hidden;
+      width: 100%; height: 32px; padding: 5px; border-radius: 6px; background: #1118;
+    }
+    .mode-preview i { display: block; height: 15px; flex: 1 1 0; min-width: 0; background: #777; border-radius: 3px; }
+    .mode-preview i:first-child { background: #70c4ae; }
+    .mode-preview.fitting { gap: 2px; }
+    .mode-preview.fitting i { height: 13px; border-radius: 2px; }
+    .mode-preview.scrolling { gap: 3px; padding: 5px 3px; }
+    .mode-preview.scrolling i { flex: 0 0 23px; }
+    .mode-preview .preview-arrow { flex: 0 0 auto; color: #a8b4b0; font-size: 12px; line-height: 1; }
+    .mode-preview.scrolling i { animation: preview-tab 2.4s step-end infinite; }
+    .mode-preview.scrolling i:nth-of-type(2) { animation-delay: -1.6s; }
+    .mode-preview.scrolling i:nth-of-type(3) { animation-delay: -.8s; }
+    @keyframes preview-tab {
+      0%, 33.32% { background: #70c4ae; }
+      33.33%, 100% { background: #777; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mode-preview.scrolling i { animation: none; }
+      .mode-preview.scrolling i:nth-of-type(2) { background: #70c4ae; }
+    }
+    .mode-name { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+    .mode-name::before { content: ''; width: 11px; height: 11px; border: 1px solid #888; border-radius: 50%; }
+    .mode-card:has(input:checked) .mode-name::before { border: 3px solid #55b6a0; background: #182a25; }
+    .mode-description { color: #b6b6bf; font-size: 11px; line-height: 1.35; }
     button { margin-top: 12px; cursor: pointer; font-size: 13px; }
     button:hover { background: #ffffff20; }
     #close-panel { margin: 0; font-size: 19px; line-height: 1; }
@@ -58,6 +94,24 @@
         <option value="es">Español</option>
       </select>
     </section>
+    <section>
+      <h2 data-i18n="tabLayout">Sekme düzeni</h2>
+      <p data-i18n="tabLayoutInfo">Çok sekme açıldığında üst çubuğun davranışını seç.</p>
+      <div class="mode-options" role="radiogroup" data-i18n-label="tabLayout">
+        <label class="mode-card">
+          <input type="radio" name="tab-mode" value="fit">
+          <span class="mode-preview fitting" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="mode-name" data-i18n="fit">Sığdır</span>
+          <span class="mode-description" data-i18n="fitInfo">Sekmeler alana sığar.</span>
+        </label>
+        <label class="mode-card">
+          <input type="radio" name="tab-mode" value="scroll">
+          <span class="mode-preview scrolling" aria-hidden="true"><b class="preview-arrow">‹</b><i></i><i></i><i></i><b class="preview-arrow">›</b></span>
+          <span class="mode-name" data-i18n="scroll">Kaydır</span>
+          <span class="mode-description" data-i18n="scrollInfo">Sabit genişlikte gezin.</span>
+        </label>
+      </div>
+    </section>
     <section class="setting">
       <div><h2 data-i18n="addSite">Site ekle</h2><p data-i18n="addShortcut">Yeni sekmede kısayol ekleme kartını göster.</p></div>
       <input id="show-add" type="checkbox" data-i18n-label="addSite">
@@ -68,7 +122,6 @@
       <button id="clear" data-i18n="history">Geçmişi temizle</button>
       <button id="confirm" data-i18n="confirm" hidden>Silmeyi onayla</button>
       <button id="cancel" data-i18n="cancel" hidden>Vazgeç</button>
-      <button id="new-tab" data-i18n="openNew" hidden>Yeni sekme aç</button>
       <p id="status" role="status"></p>
     </section>
   </main>
@@ -80,6 +133,11 @@
     const language = document.querySelector('#language');
     add.checked = __SHOW_ADD__;
     language.value = currentLanguage;
+    const tabModes = document.querySelectorAll('input[name="tab-mode"]');
+    tabModes.forEach(input => {
+      input.checked = input.value === '__TAB_MODE__';
+      input.onchange = () => { if (input.checked) send('tab-mode:' + input.value); };
+    });
     language.onchange = () => { window.setLanguage(language.value); send('language:' + language.value); };
     add.onchange = () => send('show-add:' + Number(add.checked));
     document.querySelector('#close-panel').onclick = () => send('close-panel');
@@ -92,10 +150,8 @@
     clear.onclick = () => confirmMode(true);
     cancel.onclick = () => confirmMode(false);
     confirm.onclick = () => { confirmMode(false); statusKey = 'clearing'; status.textContent = t(statusKey); send('clear-browsing-data'); };
-    document.querySelector('#new-tab').onclick = () => send('new');
     window.dataClearResult = success => {
       statusKey = success ? 'cleared' : 'clearFailed'; status.textContent = t(statusKey);
-      document.querySelector('#new-tab').hidden = !success;
     };
     window.onLanguageChanged = () => { language.value = currentLanguage; if (statusKey) status.textContent = t(statusKey); };
   </script>

@@ -4,6 +4,19 @@ use std::{fs, path::PathBuf};
 pub struct Preferences {
     pub show_add: bool,
     pub language: Language,
+    pub tab_mode: TabMode,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabMode { Fit, Scroll }
+
+impl TabMode {
+    pub fn code(self) -> &'static str {
+        match self { Self::Fit => "fit", Self::Scroll => "scroll" }
+    }
+    pub fn parse(value: &str) -> Option<Self> {
+        match value { "fit" => Some(Self::Fit), "scroll" => Some(Self::Scroll), _ => None }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,6 +52,7 @@ impl Default for Preferences {
         Self {
             show_add: false,
             language: Language::Tr,
+            tab_mode: TabMode::Fit,
         }
     }
 }
@@ -70,13 +84,14 @@ pub fn preferences() -> Preferences {
             .next()
             .and_then(Language::parse)
             .unwrap_or(Language::Tr),
+        tab_mode: lines.next().and_then(TabMode::parse).unwrap_or(TabMode::Fit),
     }
 }
 
 pub fn save_preferences(p: Preferences) -> std::io::Result<()> {
     write(
         "preferences.txt",
-        &format!("{}\n{}", u8::from(p.show_add), p.language.code()),
+        &format!("{}\n{}\n{}", u8::from(p.show_add), p.language.code(), p.tab_mode.code()),
     )
 }
 

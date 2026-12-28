@@ -68,6 +68,7 @@ pub fn run() -> wry::Result<()> {
     let proxy = event_loop.create_proxy();
     let window = WindowBuilder::new()
         .with_title("Elite Browser")
+        .with_background_color((17, 17, 17, 255))
         .with_decorations(false)
         .with_inner_size(tao::dpi::LogicalSize::new(1100.0, 760.0))
         .build(&event_loop)
@@ -84,6 +85,7 @@ pub fn run() -> wry::Result<()> {
         &initial_address,
         browser::page_bounds(width, height),
     )?;
+    let _ = initial_view.set_visible(true);
     eprintln!(
         "[perf] tab=0 webview-created={:.1}ms",
         initial_created_at.elapsed().as_secs_f64() * 1000.0
@@ -191,6 +193,11 @@ pub fn run() -> wry::Result<()> {
         }
 
         match event {
+            Event::UserEvent(UserEvent::SetTabMode(mode)) => {
+                preferences.tab_mode = mode;
+                let _ = crate::state::save_preferences(preferences);
+                let _ = toolbar.evaluate_script(&format!("window.setTabMode?.('{}')", mode.code()));
+            }
             Event::UserEvent(UserEvent::SetLanguage(language)) => {
                 preferences.language = language;
                 let _ = crate::state::save_preferences(preferences);
@@ -232,6 +239,9 @@ pub fn run() -> wry::Result<()> {
                         browser::settings_panel_bounds(width, height),
                     )
                     .ok();
+                    if let Some(panel) = settings_panel.as_ref() {
+                        let _ = panel.set_visible(true);
+                    }
                 }
             }
             Event::UserEvent(UserEvent::CloseSettingsPanel) => {
@@ -315,6 +325,7 @@ pub fn run() -> wry::Result<()> {
                         browser::page_bounds(width, height),
                     ) {
                         tabs[active_tab].view = view;
+                        let _ = tabs[active_tab].view.set_visible(true);
                     }
                 } else if tabs[active_tab].address == "about:blank" {
                     let (width, height) = window_size(&window);
@@ -326,6 +337,7 @@ pub fn run() -> wry::Result<()> {
                         browser::page_bounds(width, height),
                     ) {
                         tabs[active_tab].view = view;
+                        let _ = tabs[active_tab].view.set_visible(true);
                         tabs[active_tab].address = browser::NEW_TAB_ADDRESS.to_owned();
                         tabs[active_tab].icon.clear();
                         update_toolbar(&toolbar, &tabs, active_tab);
@@ -351,6 +363,7 @@ pub fn run() -> wry::Result<()> {
                         id,
                         created_at.elapsed().as_secs_f64() * 1000.0
                     );
+                    let _ = view.set_visible(true);
                     deactivate_tab(&mut tabs[active_tab], width, height, &mut pending_sleeps);
                     tabs.push(Tab {
                         id,
@@ -444,6 +457,10 @@ pub fn run() -> wry::Result<()> {
                 };
                 if tabs.len() > 1 && index < tabs.len() && tabs[index].id != 0 {
                     let was_active = index == active_tab;
+                    if was_active {
+                        let next = if index + 1 < tabs.len() { index + 1 } else { index - 1 };
+                        activate_tab(&mut tabs[next], &window, &mut pending_sleeps);
+                    }
                     let removed_tab_id = tabs[index].id;
                     pending_sleeps.retain(|(tab_id, _)| *tab_id != removed_tab_id);
                     tabs.remove(index);
@@ -451,9 +468,6 @@ pub fn run() -> wry::Result<()> {
                         active_tab -= 1;
                     } else if was_active {
                         active_tab = active_tab.min(tabs.len() - 1);
-                    }
-                    if was_active {
-                        activate_tab(&mut tabs[active_tab], &window, &mut pending_sleeps);
                     }
                     active_tab = active_tab.min(tabs.len() - 1);
                     update_toolbar(&toolbar, &tabs, active_tab);
@@ -482,9 +496,9 @@ pub fn run() -> wry::Result<()> {
             Event::UserEvent(UserEvent::SwitchTab(index)) if index < tabs.len() => {
                 if index != active_tab {
                     let (width, height) = window_size(&window);
+                    activate_tab(&mut tabs[index], &window, &mut pending_sleeps);
                     deactivate_tab(&mut tabs[active_tab], width, height, &mut pending_sleeps);
                     active_tab = index;
-                    activate_tab(&mut tabs[active_tab], &window, &mut pending_sleeps);
                     update_toolbar(&toolbar, &tabs, active_tab);
                 }
             }
@@ -493,9 +507,9 @@ pub fn run() -> wry::Result<()> {
                     .rem_euclid(tabs.len() as isize) as usize;
                 if next != active_tab {
                     let (width, height) = window_size(&window);
+                    activate_tab(&mut tabs[next], &window, &mut pending_sleeps);
                     deactivate_tab(&mut tabs[active_tab], width, height, &mut pending_sleeps);
                     active_tab = next;
-                    activate_tab(&mut tabs[active_tab], &window, &mut pending_sleeps);
                     update_toolbar(&toolbar, &tabs, active_tab);
                 }
             }
@@ -503,14 +517,30 @@ pub fn run() -> wry::Result<()> {
                 let next = tabs.len() - 1;
                 if next != active_tab {
                     let (width, height) = window_size(&window);
+                    activate_tab(&mut tabs[next], &window, &mut pending_sleeps);
                     deactivate_tab(&mut tabs[active_tab], width, height, &mut pending_sleeps);
                     active_tab = next;
-                    activate_tab(&mut tabs[active_tab], &window, &mut pending_sleeps);
                     update_toolbar(&toolbar, &tabs, active_tab);
                 }
             }
             Event::UserEvent(UserEvent::FocusAddress) => {
                 let _ = toolbar.evaluate_script("window.focusAddress();");
+            }
+            Event::UserEvent(UserEvent::NavigationStarted { tab_id, address }) => {
+                if let Some(tab) = tabs.iter_mut().find(|tab| tab.id == tab_id) {
+                    if tab.id == 0 || tab.address == address { return; }
+                    if !tab.awaiting_location {
+                        tab.record_address(&address);
+                    }
+                    if !tab.address.split('/').take(3).eq(address.split('/').take(3)) {
+                        tab.icon.clear();
+                    }
+                    tab.address = address;
+                    tab.awaiting_location = true;
+                    if tabs[active_tab].id == tab_id {
+                        update_toolbar(&toolbar, &tabs, active_tab);
+                    }
+                }
             }
             Event::UserEvent(UserEvent::AddressChanged { tab_id, address }) => {
                 if let Some(tab) = tabs.iter_mut().find(|tab| tab.id == tab_id) {
@@ -661,6 +691,7 @@ fn move_in_history(
             return;
         };
         tab.view = view;
+        let _ = tab.view.set_visible(true);
         tab.title = if address == browser::SETTINGS_ADDRESS {
             "Ayarlar"
         } else {
@@ -689,7 +720,8 @@ fn update_toolbar(toolbar: &WebView, tabs: &[Tab], active_tab: usize) {
                 tab.title.clone()
             };
             format!(
-                "{{title:'{}', address:'{}', icon:'{}', home:{}, keepAwake:{}, sleeping:{}, pending:{}}}",
+                "{{id:{}, title:'{}', address:'{}', icon:'{}', home:{}, keepAwake:{}, sleeping:{}, pending:{}}}",
+                tab.id,
                 js_string(&title),
                 js_string(&tab.address),
                 js_string(&tab.icon),

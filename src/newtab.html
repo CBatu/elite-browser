@@ -35,6 +35,11 @@
     .remove { position: absolute; right: 6px; top: 6px; width: 23px; height: 23px; border: 0; border-radius: 6px; background: #333; opacity: 0; }
     .card:hover .remove, .remove:focus-visible { opacity: 1; }
     .add { border-style: dashed; background: #171717c9; color: #ddd; }
+    .add { border-color: #ffffff40; background: linear-gradient(145deg, #292929ec, #151515ef); }
+    .add .monogram { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #ffffff38; border-radius: 11px; background: #ffffff0b; font-size: 25px; font-weight: 400; }
+    .add .monogram svg { width: 20px; height: 20px; }
+    .add:hover .monogram { background: #ffffff1c; border-color: #ffffff70; }
+    .monogram svg { display: block; width: 36px; height: 36px; }
     .search { display: flex; align-items: center; gap: 12px; margin: 22px auto 0; width: 100%; height: 50px; padding: 0 16px; border: 1px solid #ffffff30; border-radius: 12px; background: #141414ed; box-shadow: 0 5px 18px #0004; }
     .search:focus-within { border-color: #aaa; }
     input { min-width: 0; color: #eee; background: #202020; border: 1px solid #555; border-radius: 8px; padding: 10px; }
@@ -75,6 +80,7 @@
     </form>
   </dialog>
   <script>__I18N__</script>
+  <script>__SITE_ICONS__</script>
   <script>
     const token = '__ELITE_TOKEN__';
     const send = action => window.ipc.postMessage(token + '|' + action);
@@ -99,7 +105,9 @@
         const icon = document.createElement('span');
         icon.className = 'monogram';
         icon.textContent = entry.name.charAt(0).toLocaleUpperCase('tr-TR');
-        try {
+        const mark = brandIcon(entry.url);
+        if (mark) icon.innerHTML = mark;
+        else try {
           const url = new URL(entry.url);
           const image = document.createElement('img');
           image.alt = '';
@@ -126,7 +134,7 @@
       add.className = 'tile add';
       const icon = document.createElement('span');
       icon.className = 'monogram';
-      icon.textContent = '+';
+      icon.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>';
       const label = document.createElement('span');
       label.className = 'name';
       label.textContent = t('addSite');
