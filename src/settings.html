@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr" data-i18n-document="settings">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ayarlar</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    html { background: transparent; }
+    body {
+      margin: 0; min-height: 100vh; color: #f0f0f2;
+      background: linear-gradient(155deg, rgba(43,43,48,.90), rgba(20,20,24,.84));
+      border-left: 1px solid #ffffff24;
+    }
+    main { padding: 22px 17px; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 23px; }
+    .heading { display: flex; align-items: center; gap: 10px; }
+    .heading svg { color: #bcbec6; }
+    h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -.03em; }
+    section {
+      padding: 15px; margin: 10px 0; border-radius: 13px;
+      background: #ffffff0a; border: 1px solid #ffffff18;
+      box-shadow: 0 4px 15px #0002;
+    }
+    h2 { font-size: 15px; font-weight: 600; margin: 0 0 5px; }
+    p { margin: 0; font-size: 13px; line-height: 1.5; color: #b6b6bf; }
+    .setting { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    input[type=checkbox] { width: 20px; height: 20px; accent-color: #55b6a0; cursor: pointer; flex-shrink: 0; }
+    select, button {
+      color: #eee; background: #ffffff10; border: 1px solid #ffffff29;
+      border-radius: 8px; font: inherit; padding: 8px 11px;
+    }
+    select { width: 100%; margin-top: 12px; background-color: #29292e; }
+    button { margin-top: 12px; cursor: pointer; font-size: 13px; }
+    button:hover { background: #ffffff20; }
+    #close-panel { margin: 0; font-size: 19px; line-height: 1; }
+    #status { margin-top: 10px; color: #a9d7ca; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="heading">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
+        <h1 data-i18n="settings">Ayarlar</h1>
+      </div>
+      <button id="close-panel" data-i18n-label="close" data-i18n-title="close">×</button>
+    </header>
+    <section>
+      <h2 data-i18n="language">Dil</h2>
+      <p data-i18n="languageInfo">Tarayıcı arayüzünün dilini seç.</p>
+      <select id="language" data-i18n-label="language">
+        <option value="tr">Türkçe</option>
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+        <option value="es">Español</option>
+      </select>
+    </section>
+    <section class="setting">
+      <div><h2 data-i18n="addSite">Site ekle</h2><p data-i18n="addShortcut">Yeni sekmede kısayol ekleme kartını göster.</p></div>
+      <input id="show-add" type="checkbox" data-i18n-label="addSite">
+    </section>
+    <section>
+      <h2 data-i18n="history">Geçmişi temizle</h2>
+      <p data-i18n="historyInfo">Açık sekmeler ve kısayollar korunur. Site hesaplarının geçmişi ayrıca yönetilir.</p>
+      <button id="clear" data-i18n="history">Geçmişi temizle</button>
+      <button id="confirm" data-i18n="confirm" hidden>Silmeyi onayla</button>
+      <button id="cancel" data-i18n="cancel" hidden>Vazgeç</button>
+      <button id="new-tab" data-i18n="openNew" hidden>Yeni sekme aç</button>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
+  <script>__I18N__</script>
+  <script>
+    const token = '__ELITE_TOKEN__';
+    const send = action => window.ipc.postMessage(token + '|' + action);
+    const add = document.querySelector('#show-add');
+    const language = document.querySelector('#language');
+    add.checked = __SHOW_ADD__;
+    language.value = currentLanguage;
+    language.onchange = () => { window.setLanguage(language.value); send('language:' + language.value); };
+    add.onchange = () => send('show-add:' + Number(add.checked));
+    document.querySelector('#close-panel').onclick = () => send('close-panel');
+    const clear = document.querySelector('#clear');
+    const confirm = document.querySelector('#confirm');
+    const cancel = document.querySelector('#cancel');
+    const status = document.querySelector('#status');
+    let statusKey = '';
+    function confirmMode(on) { clear.hidden = on; confirm.hidden = !on; cancel.hidden = !on; }
+    clear.onclick = () => confirmMode(true);
+    cancel.onclick = () => confirmMode(false);
+    confirm.onclick = () => { confirmMode(false); statusKey = 'clearing'; status.textContent = t(statusKey); send('clear-history'); };
+    document.querySelector('#new-tab').onclick = () => send('new');
+    window.historyResult = success => {
+      statusKey = success ? 'cleared' : 'clearFailed'; status.textContent = t(statusKey);
+      document.querySelector('#new-tab').hidden = !success;
+    };
+    window.onLanguageChanged = () => { language.value = currentLanguage; if (statusKey) status.textContent = t(statusKey); };
+  </script>
+</body>
+</html>

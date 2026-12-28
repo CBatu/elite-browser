@@ -1,0 +1,101 @@
+use std::{fs, path::PathBuf};
+
+#[derive(Clone, Copy)]
+pub struct Preferences {
+    pub show_add: bool,
+    pub language: Language,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Language { Tr, En, De, Es }
+
+impl Language {
+    pub fn code(self) -> &'static str {
+        match self { Self::Tr => "tr", Self::En => "en", Self::De => "de", Self::Es => "es" }
+    }
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "tr" => Some(Self::Tr), "en" => Some(Self::En),
+            "de" => Some(Self::De), "es" => Some(Self::Es), _ => None,
+        }
+    }
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            show_add: false,
+            language: Language::Tr,
+        }
+    }
+}
+
+fn path(name: &str) -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("EliteBrowser").join(name))
+}
+
+fn read(name: &str) -> String {
+    path(name)
+        .and_then(|p| fs::read_to_string(p).ok())
+        .unwrap_or_default()
+}
+
+fn write(name: &str, value: &str) -> std::io::Result<()> {
+    let path = path(name).ok_or_else(|| std::io::Error::other("Local app data unavailable"))?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(path, value)
+}
+
+pub fn preferences() -> Preferences {
+    let data = read("preferences.txt");
+    let mut lines = data.lines();
+    Preferences {
+        show_add: lines.next() == Some("1"),
+        language: lines.next().and_then(Language::parse).unwrap_or(Language::Tr),
+    }
+}
+
+pub fn save_preferences(p: Preferences) -> std::io::Result<()> {
+    write(
+        "preferences.txt",
+        &format!("{}\n{}", u8::from(p.show_add), p.language.code()),
+    )
+}
+
+pub fn session() -> (usize, Vec<String>) {
+    let data = read("session.txt");
+    let mut lines = data.lines();
+    let active = lines.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let addresses = lines
+        .filter_map(|line| {
+            if line.len() % 2 != 0 || !line.is_ascii() {
+                return None;
+            }
+            let bytes = (0..line.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&line[i..i + 2], 16))
+                .collect::<Result<Vec<_>, _>>()
+                .ok()?;
+            let address = String::from_utf8(bytes).ok()?;
+            (address.starts_with("https://")
+                || address.starts_with("http://")
+                || address == crate::browser::NEW_TAB_ADDRESS
+                || address == crate::browser::SETTINGS_ADDRESS)
+                .then_some(address)
+        })
+        .collect();
+    (active, addresses)
+}
+
+pub fn save_session(active: usize, addresses: &[String]) -> std::io::Result<()> {
+    let mut data = format!("{active}\n");
+    for address in addresses {
+        for byte in address.bytes() {
+            data.push_str(&format!("{byte:02x}"));
+        }
+        data.push('\n');
+    }
+    write("session.txt", &data)
+}

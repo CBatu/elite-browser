@@ -6,167 +6,182 @@
   <style>
     :root { color-scheme: dark; font-family: "Segoe UI", Arial, sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; color: #e8edf5; background: #11141b; }
-    .shell { height: 94px; padding: 6px 10px 8px; border-bottom: 1px solid #282e38; background: #15181f; }
-    .tabs { display: flex; align-items: center; gap: 5px; height: 32px; overflow: hidden; }
-    .tabs::-webkit-scrollbar { display: none; }
+    body { margin: 0; color: #ddd; background: #111; }
+    .shell { height: 94px; padding: 6px 10px 8px; border-bottom: 1px solid #303030; background: #151515; }
+    .tabs, .row { display: flex; align-items: center; gap: 6px; }
+    .tabs { height: 32px; overflow: hidden; }
     button, input { font: inherit; }
-    button {
-      height: 29px; padding: 0 10px; color: #b9c2d0; background: #222833;
-      border: 1px solid transparent; border-radius: 7px; cursor: pointer;
-      transition: background .12s ease, color .12s ease, border-color .12s ease;
-    }
-    button:hover { color: #fff; background: #303947; }
-    button:focus-visible, input:focus-visible { outline: 2px solid #78a9ff; outline-offset: 1px; }
-    .tab-item { display: flex; align-items: center; gap: 5px; flex: 0 1 190px; min-width: 112px; max-width: 220px; height: 29px; padding: 2px 4px 2px 7px; background: transparent; border: 1px solid transparent; border-radius: 6px; }
-    .tab-item:hover { background: #20252d; }
-    .tab-item.active { background: #252b35; border-color: #343c49; }
-    .tab-icon { display: grid; place-items: center; flex: 0 0 17px; width: 17px; height: 17px; border-radius: 4px; color: #d2d9e4; background: #3c4757; font-size: 10px; font-weight: 600; text-transform: uppercase; }
-    .tab-item.sleeping .tab-icon { color: #9aa5b4; background: #30353e; }
-    .tab-select { flex: 1; min-width: 0; height: 22px; padding: 0 2px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; background: transparent; font-size: 12px; }
-    .tab-lock, .tab-close { width: 21px; height: 21px; flex: 0 0 21px; padding: 0; border-radius: 5px; background: transparent; font-size: 12px; }
-    .tab-lock { color: #aab8ce; }
-    .tab-lock:hover { color: #d8e5f8; background: #ffffff0d; }
-    .tab-close { color: #929cab; font-size: 15px; }
-    .tab-close:hover { color: #fff; background: #a83d4c; }
-    .plus { width: 27px; height: 27px; flex: 0 0 27px; padding: 0; font-size: 17px; color: #aeb8c6; background: transparent; border: 0; border-radius: 6px; }
-    .plus:hover { color: #fff; background: #252b35; }
-    .window-spacer { height: 100%; flex: 1; min-width: 12px; }
-    .window-controls { display: flex; align-items: center; gap: 2px; height: 30px; }
-    .window-control { width: 34px; height: 27px; padding: 0; border-radius: 5px; color: #9da8b7; background: transparent; font-size: 13px; }
-    .window-control:hover { color: #fff; background: #282e38; }
-    .window-control.window-exit:hover { background: #c33f4d; }
-    .row { display: flex; align-items: center; gap: 7px; height: 37px; margin-top: 6px; }
-    .nav { width: 32px; padding: 0; font-size: 17px; }
-    .address-wrap {
-      display: flex; align-items: center; flex: 1; min-width: 80px; height: 35px;
-      padding: 0 12px; border-radius: 10px; background: #222833; border: 1px solid #323b49;
-    }
-    .address-wrap:focus-within { border-color: #6d99e8; box-shadow: 0 0 0 2px #598be829; }
-    .mark { color: #8fa8d0; font-size: 16px; padding-right: 8px; }
-    #address { flex: 1; min-width: 0; border: 0; outline: 0; color: #edf2fa; background: transparent; }
-    #address::placeholder { color: #8490a2; }
-    .go { color: #eaf1ff; background: #315b99; padding: 0 14px; }
-    .go:hover { background: #3d6cb0; }
-    .memory-chip { flex: 0 0 auto; min-width: 88px; padding: 0 9px; display: flex; align-items: center; justify-content: center; height: 30px; border: 1px solid #293440; border-radius: 8px; color: #9caabd; background: #1b2029; font: 11px/1 "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .memory-chip::before { content: ''; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: #67c99b; box-shadow: 0 0 7px #67c99b66; }
-    .close { width: 32px; padding: 0; font-size: 17px; }
-    @media (max-width: 560px) { .shell { padding-left: 8px; padding-right: 8px; } .row { gap: 4px; } .nav { width: 27px; } .tab-item { flex-basis: 145px; } .memory-chip { display: none; } }
+    button { color: #bcbcbc; background: transparent; border: 0; cursor: pointer; border-radius: 6px; }
+    button:hover { color: #fff; background: #303030; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #aaa; outline-offset: 1px; }
+    .tab-item { display: flex; align-items: center; gap: 4px; flex: 0 1 190px; min-width: 104px; max-width: 220px; height: 29px; padding: 2px 4px 2px 7px; border: 1px solid transparent; border-radius: 6px; }
+    .tab-item:hover { background: #222; }
+    .tab-item.active { background: #292929; border-color: #383838; }
+    .tab-icon { display: grid; place-items: center; flex: 0 0 17px; width: 17px; height: 17px; border-radius: 4px; color: #ddd; background: #383838; font-size: 10px; font-weight: 600; }
+    .tab-icon img { width: 16px; height: 16px; object-fit: contain; }
+    .tab-select { flex: 1; min-width: 0; height: 22px; padding: 0 2px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .tab-lock, .tab-close { display: grid; place-items: center; width: 21px; height: 21px; flex: 0 0 21px; padding: 0; color: #999; }
+    .tab-close { font-size: 15px; }
+    .plus, .nav, .window-control { width: 28px; height: 28px; padding: 0; font-size: 17px; flex: 0 0 auto; }
+    .spacer { flex: 1; height: 100%; min-width: 8px; }
+    .settings { height: 28px; padding: 0 10px; font-size: 12px; border: 1px solid #393939; background: #202020; white-space: nowrap; }
+    .window-control { font-size: 13px; }
+    .row { height: 37px; margin-top: 6px; gap: 7px; }
+    .address-wrap { display: flex; align-items: center; flex: 1; min-width: 60px; height: 35px; padding: 0 12px; border-radius: 10px; background: #222; border: 1px solid #383838; }
+    .address-wrap:focus-within { border-color: #777; }
+    .mark { color: #aaa; font-size: 18px; padding-right: 8px; }
+    #address { flex: 1; min-width: 0; border: 0; outline: 0; color: #eee; background: transparent; }
+    #address::placeholder { color: #888; }
+    .memory-chip { padding: 0 9px; display: flex; align-items: center; justify-content: center; height: 30px; border: 1px solid #333; border-radius: 8px; color: #aaa; background: #1b1b1b; font: 11px/1 "Segoe UI", sans-serif; white-space: nowrap; }
+    #notice { position: absolute; top: 40px; right: 12px; z-index: 5; padding: 12px 24px; background: #252525; border: 1px solid #494949; border-radius: 9px; box-shadow: 0 5px 15px #0008; font-size: 14px; }
+    @media (max-width: 560px) { .memory-chip { display: none; } .row { gap: 3px; } }
+    .shell { background: #171717; border-bottom-color: #343434; }
+    .tabs { overflow: visible; }
+    .tab-strip { position: relative; display: flex; align-items: center; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .tab-strip::-webkit-scrollbar { display: none; }
+    .tab-item { flex: 0 0 170px; border: 1px solid #303030; background: #1e1e1e; }
+    .tab-item.active { background: #303030; border-color: #505050; }
+    .tab-item.awake { border-bottom: 2px solid #55b6a0; }
+    .tab-item.awake .tab-lock { color: #75d1ba; background: #23463e; }
+    .tab-item.asleep .tab-lock { color: #a4a4a4; }
+    .home-tab { display: flex; align-items: center; justify-content: center; flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: 1px solid #393939; }
+    .home-tab.active { color: #fff; background: #303030; border-color: #555; }
+    .home-tab svg { width: 15px; height: 15px; }
+    .spacer { min-width: 8px; }
+    .address-wrap { background: #202020; border-color: #383838; }
+    .address-wrap:focus-within { border-color: #777; }
+    .settings, .window-control, .plus { flex-shrink: 0; }
+    .window-control:last-child:hover { background: #823b3b; color: white; }
+    .shell { height: 100vh; padding: 3px 10px 5px; display: flex; flex-direction: column; justify-content: space-between; }
+    .row { margin-top: 0; height: 35px; }
   </style>
 </head>
 <body>
   <div class="shell">
     <div id="tabs" class="tabs"></div>
     <div class="row">
-      <button class="nav" id="back" title="Geri (Alt+←)" aria-label="Geri">‹</button>
-      <button class="nav" id="forward" title="İleri (Alt+→)" aria-label="İleri">›</button>
-      <button class="nav" id="reload" title="Yenile (Ctrl+R)" aria-label="Yenile">⟳</button>
-      <label class="address-wrap"><span class="mark">⌕</span><input id="address" spellcheck="false" autocomplete="off" aria-label="Adres veya arama" placeholder="Adres yaz veya Google'da ara"></label>
-      <div id="memory" class="memory-chip" title="Aktif sekmenin JavaScript heap kullanımı. Görsel, GPU ve tarayıcı süreç belleği dahil değildir." aria-live="off">JS -- MB</div>
-      <button class="go" id="go">Git</button>
-      <button class="close" id="close" title="Sekmeyi kapat (Ctrl+W)" aria-label="Sekmeyi kapat">×</button>
+      <button class="nav" id="back" data-i18n-title="back" data-i18n-label="back">&#x2039;</button>
+      <button class="nav" id="forward" data-i18n-title="forward" data-i18n-label="forward">&#x203a;</button>
+      <button class="nav" id="reload" data-i18n-title="reload" data-i18n-label="reload">&#x21bb;</button>
+      <label class="address-wrap"><span class="mark">&#x2315;</span><input id="address" spellcheck="false" autocomplete="off" data-i18n-label="address" data-i18n-placeholder="addressHint"></label>
+      <div id="memory" class="memory-chip">JS -- MB</div>
     </div>
+    <div id="notice" role="status" hidden>Soon.</div>
   </div>
+  <script>__I18N__</script>
   <script>
-    const send = (message) => window.ipc.postMessage(message);
+    const send = message => window.ipc.postMessage(message);
     const address = document.querySelector('#address');
-    const navigate = () => send(`navigate:${address.value.trim()}`);
-    document.querySelector('#go').onclick = navigate;
-    address.addEventListener('keydown', event => { if (event.key === 'Enter') navigate(); });
+    const notice = document.querySelector('#notice');
+    address.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        send('navigate:' + address.value.trim());
+        address.blur();
+      }
+    });
     document.querySelector('#back').onclick = () => send('back');
     document.querySelector('#forward').onclick = () => send('forward');
     document.querySelector('#reload').onclick = () => send('reload');
-    document.querySelector('#close').onclick = () => send('close');
-
+    const lockClosed = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.6 0h4.8V5a2.4 2.4 0 0 0-4.8 0z"/></svg>';
+    const lockOpen = '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 7V5a4 4 0 0 1 7.7-1.5l-1.5.6A2.4 2.4 0 0 0 6.6 5v2h5.9a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/></svg>';
+    let previousActive = -1;
+    let renderedNames = [], renderedActive = 0;
     window.renderTabs = (names, activeIndex) => {
+      renderedNames = names; renderedActive = activeIndex;
       const tabs = document.querySelector('#tabs');
+      const scrollLeft = tabs.querySelector('.tab-strip')?.scrollLeft || 0;
       tabs.replaceChildren();
+      const homeIndex = names.findIndex(item => item.home);
+      if (homeIndex >= 0) {
+        const home = document.createElement('button');
+        home.className = 'home-tab' + (homeIndex === activeIndex ? ' active' : '');
+        home.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 7.5 8 2l6 5.5M4 6v8h3V10h2v4h3V6"/></svg>';
+        home.title = t('home');
+        home.setAttribute('aria-label', t('home'));
+        home.onclick = () => send('switch:' + homeIndex);
+        tabs.append(home);
+      }
+      const strip = document.createElement('div');
+      strip.className = 'tab-strip';
+      tabs.append(strip);
       names.forEach((item, index) => {
+        if (item.home) return;
         const tab = document.createElement('div');
-        tab.className = `tab-item${index === activeIndex ? ' active' : ''}${item.sleeping ? ' sleeping' : ''}`;
-
+        tab.className = 'tab-item ' + (item.keepAwake ? 'awake' : 'asleep') + (index === activeIndex ? ' active' : '');
         const icon = document.createElement('span');
         icon.className = 'tab-icon';
         icon.textContent = (item.title || 'W').trim().charAt(0) || 'W';
-        icon.setAttribute('aria-hidden', 'true');
-
+        if (item.address === 'elite://newtab' || item.address === 'about:blank') {
+          icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12M5 4.5h1"/></svg>';
+        }
+        try {
+          const url = new URL(item.address);
+          if (url.protocol === 'http:' || url.protocol === 'https:') {
+            const image = document.createElement('img');
+            image.alt = '';
+            image.onload = () => icon.replaceChildren(image);
+            image.onerror = () => {
+              image.onerror = () => { image.remove(); };
+              image.src = url.origin + '/favicon.ico';
+            };
+            image.src = item.icon || url.origin + '/favicon.ico';
+          }
+        } catch (_) {}
         const select = document.createElement('button');
-        select.className = 'tab-select';
-        select.textContent = item.title;
-        select.title = item.title;
-        select.setAttribute('aria-current', index === activeIndex ? 'page' : 'false');
-        select.onclick = () => send(`switch:${index}`);
-
+        const title = item.address === 'elite://newtab' ? t('newTab') : item.title;
+        select.className = 'tab-select'; select.textContent = title; select.title = title;
+        select.onclick = () => send('switch:' + index);
         const lock = document.createElement('button');
         lock.className = 'tab-lock';
-        lock.textContent = item.keepAwake ? '🔓' : '🔒';
-        lock.title = item.keepAwake
-          ? 'Arka planda çalışıyor; uykuya almak için tıkla'
-          : item.sleeping
-            ? 'Uyuyor; seçince devam edecek'
-            : item.pending
-              ? '30 saniye sonra uyuyacak'
-              : 'Kilitli; arka planda 30 saniye sonra uyur';
+        lock.innerHTML = item.keepAwake ? lockOpen : lockClosed;
+        lock.title = item.keepAwake ? t('sleep') : t('keepAwake');
         lock.setAttribute('aria-label', lock.title);
-        lock.onclick = () => send(`awake:${index}`);
-
+        lock.onclick = () => send('awake:' + index);
         const close = document.createElement('button');
-        close.className = 'tab-close';
-        close.textContent = '×';
-        close.title = 'Sekmeyi kapat';
-        close.setAttribute('aria-label', 'Sekmeyi kapat');
-        close.onclick = () => send(`close:${index}`);
-
-        tab.append(icon, select, lock, close);
-        tabs.appendChild(tab);
+        close.className = 'tab-close'; close.textContent = '×'; close.title = t('closeTab');
+        close.onclick = () => send('close:' + index);
+        tab.append(icon, select, lock, close); strip.append(tab);
       });
-      const spacer = document.createElement('div');
-      spacer.className = 'window-spacer';
-      spacer.title = 'Pencereyi taşımak için sürükleyin';
-      spacer.addEventListener('mousedown', () => send('drag-window'));
-      spacer.addEventListener('dblclick', () => send('maximize'));
-      tabs.appendChild(spacer);
-
-      const controls = document.createElement('div');
-      controls.className = 'window-controls';
-      const minimize = document.createElement('button');
-      minimize.className = 'window-control'; minimize.textContent = '−'; minimize.title = 'Simge durumuna küçült';
-      minimize.onclick = () => send('minimize');
-      const maximize = document.createElement('button');
-      maximize.className = 'window-control'; maximize.textContent = '□'; maximize.title = 'Ekranı kapla / geri al';
-      maximize.onclick = () => send('maximize');
-      const exit = document.createElement('button');
-      exit.className = 'window-control window-exit'; exit.textContent = '×'; exit.title = 'Pencereyi kapat';
-      exit.onclick = () => send('window-close');
-      controls.append(minimize, maximize, exit);
-      tabs.appendChild(controls);
-
       const add = document.createElement('button');
-      add.className = 'plus'; add.textContent = '+'; add.title = 'Yeni sekme (Ctrl+T)';
-      add.onclick = () => send('new'); tabs.insertBefore(add, spacer);
+      add.className = 'plus'; add.textContent = '+'; add.title = t('newTabAction'); add.onclick = () => send('new');
+      const spacer = document.createElement('div');
+      spacer.className = 'spacer';
+      spacer.onmousedown = () => send('drag-window');
+      spacer.ondblclick = () => send('maximize');
+      const settings = document.createElement('button');
+      settings.className = 'settings'; settings.textContent = t('settings');
+      settings.onclick = () => send('settings');
+      const minimize = document.createElement('button');
+      minimize.className = 'window-control'; minimize.textContent = '−'; minimize.title = t('minimize'); minimize.onclick = () => send('minimize');
+      const maximize = document.createElement('button');
+      maximize.className = 'window-control'; maximize.textContent = '□'; maximize.title = t('maximize'); maximize.onclick = () => send('maximize');
+      const exit = document.createElement('button');
+      exit.className = 'window-control'; exit.textContent = '×'; exit.title = t('closeWindow'); exit.onclick = () => send('window-close');
+      tabs.append(add, spacer, settings, minimize, maximize, exit);
+      strip.scrollLeft = scrollLeft;
+      if (previousActive !== activeIndex) {
+        const active = strip.querySelector('.tab-item.active');
+        if (active) {
+          if (active.offsetLeft < strip.scrollLeft) strip.scrollLeft = active.offsetLeft;
+          else if (active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth)
+            strip.scrollLeft = active.offsetLeft + active.offsetWidth - strip.clientWidth;
+        }
+      }
+      previousActive = activeIndex;
     };
-
+    window.onLanguageChanged = () => window.renderTabs(renderedNames, renderedActive);
     window.setAddress = (value, force = false) => {
-      if (force || document.activeElement !== address) address.value = value === 'elite://newtab' || value.startsWith('data:text/html') ? '' : value;
+      if (force || document.activeElement !== address) address.value = value.startsWith('elite://') || value.startsWith('data:text/html') ? '' : value;
     };
     window.setMemory = (jsBytes, processBytes) => {
-      const chip = document.querySelector('#memory');
-      const format = bytes => {
-        const mb = bytes / 1048576;
-        return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
-      };
+      const format = bytes => (bytes / 1048576).toFixed(1) + ' MB';
       const hasJs = Number.isFinite(jsBytes) && jsBytes >= 0;
       const hasProcess = Number.isFinite(processBytes) && processBytes >= 0;
-      chip.textContent = hasProcess
-        ? `RAM ${format(processBytes)} · JS ${hasJs ? format(jsBytes) : '--'}`
-        : `JS ${hasJs ? format(jsBytes) : '-- MB'}`;
-      chip.title = hasProcess
-        ? `Sekmenin WebView2 renderer sürecinin özel belleği: ${format(processBytes)}. Aynı renderer başka sekmelerle paylaşılabilir. JavaScript heap: ${hasJs ? format(jsBytes) : 'ölçülemiyor'}.`
-        : 'JavaScript heap kullanımı. Chrome benzeri renderer bellek ölçümü WebView2 tarafından sağlanmıyor; bu değere görsel/GPU belleği dahil değil.';
+      document.querySelector('#memory').textContent = (hasProcess ? 'RAM ' + format(processBytes) + ' · ' : '') + 'JS ' + (hasJs ? format(jsBytes) : '-- MB');
     };
     window.focusAddress = () => { address.focus(); address.select(); };
-    window.renderTabs([{title:'Google', keepAwake:false}], 0);
-    window.setAddress('https://www.google.com');
+    window.renderTabs([{title:'Yeni Sekme', keepAwake:false}], 0);
+    window.setAddress('');
     window.addEventListener('keydown', event => {
       if (event.ctrlKey && event.key.toLowerCase() === 'l') { event.preventDefault(); address.focus(); address.select(); }
       if (event.ctrlKey && event.key.toLowerCase() === 'r') { event.preventDefault(); send('reload'); }
@@ -175,6 +190,7 @@
       if (event.altKey && event.key === 'ArrowLeft') { event.preventDefault(); send('back'); }
       if (event.altKey && event.key === 'ArrowRight') { event.preventDefault(); send('forward'); }
     });
+    send('toolbar-ready');
   </script>
 </body>
 </html>

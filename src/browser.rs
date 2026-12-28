@@ -3,9 +3,11 @@ use tao::{event_loop::EventLoopProxy, window::Window};
 use webview2_com::{
     CoTaskMemPWSTR, GetProcessExtendedInfosCompletedHandler,
     Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2Environment13,
+        ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_13, ICoreWebView2Profile2,
+        ICoreWebView2Environment13, COREWEBVIEW2_BROWSING_DATA_KINDS, COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY,
     },
-    TrySuspendCompletedHandler,
+    TrySuspendCompletedHandler, ClearBrowsingDataCompletedHandler,
 };
 #[cfg(target_os = "windows")]
 use windows::{
@@ -28,9 +30,23 @@ use wry::{
 };
 
 pub const NEW_TAB_ADDRESS: &str = "elite://newtab";
+pub const SETTINGS_ADDRESS: &str = "elite://settings";
+
+fn localized_html(template: &str) -> String {
+    template
+        .replace("__I18N__", include_str!("i18n.js"))
+        .replace("__LANG__", crate::state::preferences().language.code())
+}
 
 #[derive(Debug)]
 pub enum UserEvent {
+    SetShowAdd(bool),
+    SetLanguage(crate::state::Language),
+    ToggleSettingsPanel,
+    CloseSettingsPanel,
+    ToolbarReady,
+    ClearHistory { tab_id: usize },
+    HistoryCleared { tab_id: usize, success: bool },
     Navigate(String),
     Back,
     Forward,
@@ -50,10 +66,23 @@ pub enum UserEvent {
     MemoryUpdate { tab_id: usize, bytes: u64 },
     ProcessMemoryUpdate { tab_id: usize, bytes: u64 },
     AddressChanged { tab_id: usize, address: String },
+    IconChanged { tab_id: usize, icon: String },
     TitleChanged { tab_id: usize, title: String },
 }
 
 pub const TOOLBAR_HEIGHT: u32 = 94;
+
+pub fn settings_panel_width(width: u32) -> u32 {
+    380.min(width / 2).max(1)
+}
+
+pub fn settings_panel_bounds(width: u32, height: u32) -> Rect {
+    let panel_width = settings_panel_width(width);
+    Rect {
+        position: LogicalPosition::new(width.saturating_sub(panel_width), TOOLBAR_HEIGHT).into(),
+        size: LogicalSize::new(panel_width, height.saturating_sub(TOOLBAR_HEIGHT).max(1)).into(),
+    }
+}
 
 pub fn toolbar_bounds(width: u32) -> Rect {
     Rect {
@@ -83,11 +112,15 @@ pub fn create_toolbar(
 ) -> wry::Result<WebView> {
     WebViewBuilder::new()
         .with_bounds(bounds)
-        .with_html(include_str!("browser_ui.html"))
+        .with_html(localized_html(include_str!("browser_ui.html")))
         .with_ipc_handler(move |request| {
             let message = request.body();
             let event = if let Some(address) = message.strip_prefix("navigate:") {
                 Some(UserEvent::Navigate(resolve_address(address)))
+            } else if message == "settings" {
+                Some(UserEvent::ToggleSettingsPanel)
+            } else if message == "toolbar-ready" {
+                Some(UserEvent::ToolbarReady)
             } else if message == "new" {
                 Some(UserEvent::NewTab(NEW_TAB_ADDRESS.to_owned()))
             } else if message == "close" {
@@ -174,7 +207,6 @@ pub fn create_page(
     address: &str,
     bounds: Rect,
 ) -> wry::Result<WebView> {
-    let navigation_proxy = proxy.clone();
     let title_proxy = proxy.clone();
     let popup_proxy = proxy.clone();
     let shortcut_token = format!(
@@ -190,9 +222,24 @@ pub fn create_page(
     let shortcut_proxy = proxy;
     let page = WebViewBuilder::new()
         .with_bounds(bounds)
-        .with_background_color((18, 20, 27, 255));
-    let page = if address == NEW_TAB_ADDRESS {
-        page.with_html(include_str!("newtab.html").replace("__ELITE_TOKEN__", &shortcut_token))
+        .with_transparent(address == SETTINGS_ADDRESS)
+        .with_background_color(if address == SETTINGS_ADDRESS { (17, 17, 17, 0) } else { (17, 17, 17, 255) });
+    let is_new_tab = address == NEW_TAB_ADDRESS;
+    let page = if address == SETTINGS_ADDRESS {
+        let prefs = crate::state::preferences();
+        page.with_html(localized_html(include_str!("settings.html"))
+            .replace("__ELITE_TOKEN__", &shortcut_token)
+            .replace("__SHOW_ADD__", if prefs.show_add { "true" } else { "false" }))
+    } else if is_new_tab {
+        let background = crate::shortcuts::base64(include_bytes!("../assets/bg1.jpeg"));
+        let shortcuts = crate::shortcuts::base64(crate::shortcuts::load().as_bytes());
+        page.with_html(
+            localized_html(include_str!("newtab.html"))
+                .replace("__ELITE_TOKEN__", &shortcut_token)
+                .replace("__BACKGROUND__", &background)
+                .replace("__SHOW_ADD__", if crate::state::preferences().show_add { "true" } else { "false" })
+                .replace("__SHORTCUTS__", &shortcuts),
+        )
     } else {
         page.with_url(address)
     };
@@ -201,7 +248,35 @@ pub fn create_page(
             let Some(action) = request.body().strip_prefix(&format!("{shortcut_token}|")) else {
                 return;
             };
-            let event = if let Some(address) = action.strip_prefix("navigate:") {
+            if let Some(value) = action.strip_prefix("save-shortcuts:") {
+                if is_new_tab {
+                    if let Err(error) = crate::shortcuts::save(value) {
+                        eprintln!("Could not save shortcuts: {error}");
+                    }
+                }
+                return;
+            }
+            let event = if let Some(language) = action.strip_prefix("language:").and_then(crate::state::Language::parse) {
+                Some(UserEvent::SetLanguage(language))
+            } else if let Some(value) = action.strip_prefix("show-add:") {
+                Some(UserEvent::SetShowAdd(value == "1"))
+            } else if action == "close-panel" {
+                Some(UserEvent::CloseSettingsPanel)
+            } else if action == "clear-history" {
+                Some(UserEvent::ClearHistory { tab_id })
+            } else if let Some(icon) = action.strip_prefix("icon:") {
+                if icon.starts_with("https://") || icon.starts_with("http://") || icon.starts_with("data:image/") {
+                    Some(UserEvent::IconChanged { tab_id, icon: icon.to_owned() })
+                } else {
+                    None
+                }
+            } else if let Some(address) = action.strip_prefix("location:") {
+                if address.starts_with("https://") || address.starts_with("http://") {
+                    Some(UserEvent::AddressChanged { tab_id, address: address.to_owned() })
+                } else {
+                    None
+                }
+            } else if let Some(address) = action.strip_prefix("navigate:") {
                 Some(UserEvent::Navigate(resolve_address(address)))
             } else if let Some(bytes) = action
                 .strip_prefix("memory:")
@@ -230,15 +305,6 @@ pub fn create_page(
                 let _ = shortcut_proxy.send_event(event);
             }
         })
-        .with_navigation_handler(move |address| {
-            if !address.starts_with("data:text/html") {
-                let _ = navigation_proxy.send_event(UserEvent::AddressChanged {
-                    tab_id,
-                    address: address.to_owned(),
-                });
-            }
-            true
-        })
         .with_new_window_req_handler(move |address| {
             if address.starts_with("https://") || address.starts_with("http://") {
                 let _ = popup_proxy.send_event(UserEvent::NewTab(address));
@@ -256,13 +322,38 @@ pub fn create_page(
 fn shortcut_script(token: &str) -> String {
     format!(
         r#"(() => {{
+  if (window.top !== window) return;
   const token = '{token}';
   const reportMemory = () => {{
     const bytes = window.performance && performance.memory && performance.memory.usedJSHeapSize;
     if (Number.isFinite(bytes) && window.ipc) window.ipc.postMessage(token + '|memory:' + Math.round(bytes));
   }};
-  setInterval(reportMemory, 2000);
+  setInterval(reportMemory, 5000);
   setTimeout(reportMemory, 700);
+  let lastLocation = '';
+  let lastIcon = '';
+  const reportIcon = () => {{
+    if (window.top !== window || !window.ipc) return;
+    const links = document.querySelectorAll('link[rel~="icon"]');
+    const icon = links.length ? links[links.length - 1].href : '';
+    if (icon && icon !== lastIcon) {{
+      lastIcon = icon;
+      window.ipc.postMessage(token + '|icon:' + icon);
+    }}
+  }};
+  const reportLocation = () => {{
+    const locationValue = window.location.href;
+    if (window.top !== window || !/^https?:/.test(locationValue) || locationValue === lastLocation || !window.ipc) return;
+    lastLocation = locationValue;
+    window.ipc.postMessage(token + '|location:' + locationValue);
+    reportIcon();
+  }};
+  if (window.navigation) window.navigation.addEventListener('currententrychange', reportLocation);
+  else setInterval(reportLocation, 1500);
+  window.addEventListener('popstate', reportLocation);
+  window.addEventListener('hashchange', reportLocation);
+  window.addEventListener('DOMContentLoaded', reportLocation);
+  window.addEventListener('DOMContentLoaded', reportIcon);
   window.addEventListener('keydown', event => {{
     if (!event.isTrusted || !window.ipc) return;
     const key = event.key.toLowerCase();
@@ -297,7 +388,37 @@ pub fn run_page_action(view: &WebView, action: &str) {
     let _ = view.evaluate_script(script);
 }
 
+pub fn clear_history(view: &WebView, tab_id: usize, proxy: EventLoopProxy<UserEvent>) {
+    #[cfg(target_os = "windows")]
+    {
+        let start = || -> Option<()> {
+            let core = unsafe { view.controller().CoreWebView2() }.ok()?;
+            let core = core.cast::<ICoreWebView2_13>().ok()?;
+            let profile = unsafe { core.Profile() }.ok()?.cast::<ICoreWebView2Profile2>().ok()?;
+            let callback_proxy = proxy.clone();
+            let handler = ClearBrowsingDataCompletedHandler::create(Box::new(move |result| {
+                let _ = callback_proxy.send_event(UserEvent::HistoryCleared {
+                    tab_id, success: result.is_ok(),
+                });
+                Ok(())
+            }));
+            let kinds = COREWEBVIEW2_BROWSING_DATA_KINDS(
+                COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY.0 |
+                COREWEBVIEW2_BROWSING_DATA_KINDS_DOWNLOAD_HISTORY.0
+            );
+            unsafe { profile.ClearBrowsingData(kinds, &handler) }.ok()?;
+            Some(())
+        };
+        if start().is_none() {
+            let _ = proxy.send_event(UserEvent::HistoryCleared { tab_id, success: false });
+        }
+    }
+}
+
 pub fn suspend_page(view: &WebView) {
+    let _ = view.evaluate_script(
+        "window.__elitePausedMedia = Array.from(document.querySelectorAll('audio, video')).filter(media => !media.paused); window.__elitePausedMedia.forEach(media => media.pause());"
+    );
     let _ = view.set_visible(false);
     #[cfg(target_os = "windows")]
     {
@@ -323,6 +444,9 @@ pub fn resume_page(view: &WebView) {
             }
         }
     }
+    let _ = view.evaluate_script(
+        "if (window.__elitePausedMedia) { window.__elitePausedMedia.forEach(media => { if (media.isConnected) media.play().catch(() => {}); }); delete window.__elitePausedMedia; }"
+    );
 }
 
 pub fn request_page_memory_footprint(

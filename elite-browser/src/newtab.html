@@ -1,0 +1,89 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yeni Sekme</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI Variable", "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; overflow: hidden; color: #eef2f8; background: #10131a; }
+    body::before, body::after { position: fixed; z-index: -1; content: ""; width: 48vw; height: 48vw; border-radius: 50%; filter: blur(100px); opacity: .12; pointer-events: none; }
+    body::before { top: -28vw; right: -12vw; background: #638dff; }
+    body::after { bottom: -35vw; left: -18vw; background: #895eff; opacity: .09; }
+    button, input { font: inherit; }
+    .page { width: min(920px, calc(100% - 64px)); margin: 0 auto; padding-top: clamp(58px, 12vh, 118px); }
+    .topline { display: flex; align-items: center; justify-content: space-between; color: #98a3b5; font-size: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: #e9edf4; font-weight: 650; letter-spacing: .02em; }
+    .brand-mark { display: grid; width: 29px; height: 29px; place-items: center; border: 1px solid #627dae66; border-radius: 9px; color: #d8e7ff; background: linear-gradient(145deg, #35527a, #34304c); font-size: 14px; }
+    .mode { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #29313d; border-radius: 99px; background: #171c25; }
+    .mode-dot { width: 7px; height: 7px; border-radius: 50%; background: #63d6a0; box-shadow: 0 0 10px #63d6a077; }
+    h1 { margin: 42px 0 8px; font-size: clamp(28px, 4vw, 42px); font-weight: 580; letter-spacing: -.045em; }
+    .date { color: #99a5b6; font-size: 15px; }
+    .search { display: flex; align-items: center; gap: 13px; margin-top: 31px; padding: 8px 9px 8px 18px; height: 60px; border: 1px solid #394354; border-radius: 15px; background: #1b212b; box-shadow: 0 12px 38px #0003, inset 0 1px #ffffff09; transition: border-color .15s, box-shadow .15s; }
+    .search:focus-within { border-color: #6f91c7; box-shadow: 0 0 0 3px #6f91c71b, 0 16px 42px #0004; }
+    .search-icon { color: #8ea4c7; font-size: 20px; }
+    #query { flex: 1; min-width: 0; border: 0; outline: 0; color: #f3f6fc; background: transparent; font-size: 15px; }
+    #query::placeholder { color: #8290a3; }
+    .search-hint { padding: 5px 8px; border: 1px solid #384252; border-radius: 6px; color: #93a0b2; font-size: 11px; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; margin: 42px 1px 14px; color: #b3bdcc; font-size: 13px; font-weight: 600; }
+    .section-subtitle { color: #707e91; font-size: 11px; font-weight: 400; }
+    .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; }
+    .tile { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 13px 12px; border: 1px solid #29313c; border-radius: 12px; color: inherit; text-align: left; background: #171c24; cursor: pointer; transition: background .14s, border-color .14s, transform .14s; }
+    .tile:hover { transform: translateY(-2px); border-color: #45556c; background: #202733; }
+    .tile-icon { display: grid; flex: 0 0 33px; width: 33px; height: 33px; place-items: center; border: 1px solid #ffffff12; border-radius: 10px; color: #e4edfa; background: #2c3b50; font-size: 12px; font-weight: 700; }
+    .tile:nth-child(2) .tile-icon { background: #522936; }
+    .tile:nth-child(3) .tile-icon { background: #493278; }
+    .tile:nth-child(4) .tile-icon { background: #244d43; }
+    .tile:nth-child(5) .tile-icon { background: #354655; }
+    .tile:nth-child(6) .tile-icon { background: #29374d; }
+    .tile-copy { min-width: 0; }
+    .tile-name { display: block; overflow: hidden; color: #e3e8f0; font-size: 12px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+    .tile-domain { display: block; margin-top: 3px; overflow: hidden; color: #778496; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .footer { display: flex; align-items: center; gap: 8px; margin-top: 32px; color: #718096; font-size: 11px; }
+    .footer svg { flex: 0 0 auto; }
+    @media (max-width: 760px) { body { overflow: auto; } .page { width: calc(100% - 36px); padding-top: 45px; } .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } h1 { margin-top: 32px; } }
+    @media (max-width: 450px) { .mode { font-size: 10px; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile { padding: 10px; } .search-hint { display: none; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="topline">
+      <div class="brand"><span class="brand-mark">E</span><span>ELITE BROWSER</span></div>
+      <div class="mode"><span class="mode-dot"></span><span>Sessiz performans modu</span></div>
+    </div>
+    <h1 id="greeting">İyi oyunlar.</h1>
+    <div id="date" class="date"></div>
+    <form id="search" class="search">
+      <span class="search-icon">⌕</span>
+      <input id="query" autocomplete="off" spellcheck="false" placeholder="Web'de ara veya adres yaz…" aria-label="Web'de ara veya adres yaz">
+      <span class="search-hint">ENTER ↵</span>
+    </form>
+    <div class="section-title"><span>Hızlı erişim</span><span class="section-subtitle">Sık kullandığın yerlere tek tıkla git</span></div>
+    <div class="tiles">
+      <button class="tile" data-url="https://www.google.com"><span class="tile-icon">G</span><span class="tile-copy"><span class="tile-name">Google</span><span class="tile-domain">google.com</span></span></button>
+      <button class="tile" data-url="https://www.youtube.com"><span class="tile-icon">▶</span><span class="tile-copy"><span class="tile-name">YouTube</span><span class="tile-domain">youtube.com</span></span></button>
+      <button class="tile" data-url="https://www.twitch.tv"><span class="tile-icon">T</span><span class="tile-copy"><span class="tile-name">Twitch</span><span class="tile-domain">twitch.tv</span></span></button>
+      <button class="tile" data-url="https://store.steampowered.com"><span class="tile-icon">S</span><span class="tile-copy"><span class="tile-name">Steam</span><span class="tile-domain">store.steampowered.com</span></span></button>
+      <button class="tile" data-url="https://discord.com/app"><span class="tile-icon">D</span><span class="tile-copy"><span class="tile-name">Discord</span><span class="tile-domain">discord.com</span></span></button>
+      <button class="tile" data-url="https://github.com"><span class="tile-icon">GH</span><span class="tile-copy"><span class="tile-name">GitHub</span><span class="tile-domain">github.com</span></span></button>
+    </div>
+    <div class="footer"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5 13 3v4.1c0 3.1-2.1 5.8-5 7.4-2.9-1.6-5-4.3-5-7.4V3l5-1.5Z" stroke="#7f91aa" stroke-width="1.2"/><path d="m5.4 7.9 1.7 1.7 3.5-3.6" stroke="#70d5a5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Kilitli sekmeler boşta kaldığında uykuya alınır.</span></div>
+  </main>
+  <script>
+    const token = '__ELITE_TOKEN__';
+    const send = action => window.ipc.postMessage(token + '|' + action);
+    const search = document.querySelector('#search');
+    const query = document.querySelector('#query');
+    search.addEventListener('submit', event => { event.preventDefault(); if (query.value.trim()) send('navigate:' + query.value.trim()); });
+    document.querySelectorAll('.tile').forEach(tile => tile.addEventListener('click', () => send('navigate:' + tile.dataset.url)));
+    const now = new Date();
+    const hour = now.getHours();
+    document.querySelector('#greeting').textContent = hour < 12 ? 'Günaydın.' : hour < 18 ? 'İyi oyunlar.' : 'İyi akşamlar.';
+    const formatDate = value => new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(value);
+    document.querySelector('#date').textContent = formatDate(now);
+    setInterval(() => { document.querySelector('#date').textContent = formatDate(new Date()); }, 30000);
+    requestAnimationFrame(() => requestAnimationFrame(() => send('ready')));
+  </script>
+</body>
+</html>

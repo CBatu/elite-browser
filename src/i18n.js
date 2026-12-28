@@ -1,0 +1,73 @@
+const translations = {
+  tr: {
+    settings:'Ayarlar', close:'Kapat', home:'Ana sayfa', newTab:'Yeni Sekme', addSite:'Site ekle',
+    addShortcut:'Yeni sekmede kısayol ekleme kartını göster.', history:'Geçmişi temizle',
+    historyInfo:'Açık sekmeler ve kısayollar korunur. Site hesaplarının geçmişi ayrıca yönetilir.',
+    confirm:'Silmeyi onayla', cancel:'Vazgeç', clearing:'Temizleniyor…', cleared:'Geçmiş temizlendi.',
+    clearFailed:'Tarayıcı geçmişi temizlenemedi.', openNew:'Yeni sekme aç', language:'Dil',
+    languageInfo:'Tarayıcı arayüzünün dilini seç.', back:'Geri', forward:'İleri', reload:'Yenile',
+    address:'Adres veya arama', addressHint:'Adres yaz veya Google’da ara', search:'Ara',
+    searchHint:'Web’de ara veya adres yaz…', newShortcut:'Kısayol ekle', siteAddress:'Site adresi',
+    optionalName:'Ad (isteğe bağlı)', siteName:'Site adı', add:'Ekle', invalidUrl:'Geçerli bir site adresi yazın.',
+    remove:'Kısayolu kaldır', newTabAction:'Yeni sekme', closeTab:'Sekmeyi kapat',
+    keepAwake:'Arka planda çalıştır', sleep:'Uykuya al', sleeping:'Boşta uyur',
+    minimize:'Simge durumuna küçült', maximize:'Ekranı kapla', closeWindow:'Tarayıcıyı kapat'
+  },
+  en: {
+    settings:'Settings', close:'Close', home:'Home', newTab:'New Tab', addSite:'Add site',
+    addShortcut:'Show the add-shortcut card on new tabs.', history:'Clear history',
+    historyInfo:'Open tabs and shortcuts are kept. Website account history is managed separately.',
+    confirm:'Confirm deletion', cancel:'Cancel', clearing:'Clearing…', cleared:'History cleared.',
+    clearFailed:'Browser history could not be cleared.', openNew:'Open new tab', language:'Language',
+    languageInfo:'Choose the browser interface language.', back:'Back', forward:'Forward', reload:'Reload',
+    address:'Address or search', addressHint:'Enter an address or search Google', search:'Search',
+    searchHint:'Search the web or enter an address…', newShortcut:'Add shortcut', siteAddress:'Site address',
+    optionalName:'Name (optional)', siteName:'Site name', add:'Add', invalidUrl:'Enter a valid site address.',
+    remove:'Remove shortcut', newTabAction:'New tab', closeTab:'Close tab',
+    keepAwake:'Run in background', sleep:'Put to sleep', sleeping:'Sleeps when inactive',
+    minimize:'Minimize', maximize:'Maximize', closeWindow:'Close browser'
+  },
+  de: {
+    settings:'Einstellungen', close:'Schließen', home:'Startseite', newTab:'Neuer Tab', addSite:'Website hinzufügen',
+    addShortcut:'Karte zum Hinzufügen von Verknüpfungen in neuen Tabs anzeigen.', history:'Verlauf löschen',
+    historyInfo:'Offene Tabs und Verknüpfungen bleiben erhalten. Kontoverläufe der Websites werden separat verwaltet.',
+    confirm:'Löschen bestätigen', cancel:'Abbrechen', clearing:'Wird gelöscht…', cleared:'Verlauf gelöscht.',
+    clearFailed:'Der Browserverlauf konnte nicht gelöscht werden.', openNew:'Neuen Tab öffnen', language:'Sprache',
+    languageInfo:'Sprache der Browseroberfläche auswählen.', back:'Zurück', forward:'Vorwärts', reload:'Neu laden',
+    address:'Adresse oder Suche', addressHint:'Adresse oder Google-Suche eingeben', search:'Suchen',
+    searchHint:'Im Web suchen oder Adresse eingeben…', newShortcut:'Verknüpfung hinzufügen', siteAddress:'Website-Adresse',
+    optionalName:'Name (optional)', siteName:'Website-Name', add:'Hinzufügen', invalidUrl:'Gültige Website-Adresse eingeben.',
+    remove:'Verknüpfung entfernen', newTabAction:'Neuer Tab', closeTab:'Tab schließen',
+    keepAwake:'Im Hintergrund ausführen', sleep:'In Ruhemodus versetzen', sleeping:'Ruht bei Inaktivität',
+    minimize:'Minimieren', maximize:'Maximieren', closeWindow:'Browser schließen'
+  },
+  es: {
+    settings:'Ajustes', close:'Cerrar', home:'Inicio', newTab:'Nueva pestaña', addSite:'Añadir sitio',
+    addShortcut:'Mostrar la tarjeta para añadir accesos directos en pestañas nuevas.', history:'Borrar historial',
+    historyInfo:'Se conservan las pestañas y los accesos directos. El historial de las cuentas se gestiona por separado.',
+    confirm:'Confirmar borrado', cancel:'Cancelar', clearing:'Borrando…', cleared:'Historial borrado.',
+    clearFailed:'No se pudo borrar el historial.', openNew:'Abrir nueva pestaña', language:'Idioma',
+    languageInfo:'Elige el idioma de la interfaz.', back:'Atrás', forward:'Adelante', reload:'Recargar',
+    address:'Dirección o búsqueda', addressHint:'Escribe una dirección o busca en Google', search:'Buscar',
+    searchHint:'Busca en la web o escribe una dirección…', newShortcut:'Añadir acceso directo', siteAddress:'Dirección del sitio',
+    optionalName:'Nombre (opcional)', siteName:'Nombre del sitio', add:'Añadir', invalidUrl:'Escribe una dirección válida.',
+    remove:'Quitar acceso directo', newTabAction:'Nueva pestaña', closeTab:'Cerrar pestaña',
+    keepAwake:'Ejecutar en segundo plano', sleep:'Suspender', sleeping:'Se suspende al estar inactiva',
+    minimize:'Minimizar', maximize:'Maximizar', closeWindow:'Cerrar navegador'
+  }
+};
+let currentLanguage = '__LANG__';
+function t(key) { return translations[currentLanguage]?.[key] || translations.tr[key] || key; }
+window.setLanguage = language => {
+  if (!translations[language]) return;
+  currentLanguage = language;
+  document.documentElement.lang = language;
+  const titleKey = document.documentElement.dataset.i18nDocument;
+  if (titleKey) document.title = t(titleKey);
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
+  window.onLanguageChanged?.();
+};
+window.setLanguage(currentLanguage);
