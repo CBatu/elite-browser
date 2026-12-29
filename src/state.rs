@@ -5,6 +5,8 @@ pub struct Preferences {
     pub show_add: bool,
     pub language: Language,
     pub tab_mode: TabMode,
+    pub focus_tunnel: bool,
+    pub gesture_navigation: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,6 +55,8 @@ impl Default for Preferences {
             show_add: false,
             language: Language::Tr,
             tab_mode: TabMode::Fit,
+            focus_tunnel: false,
+            gesture_navigation: false,
         }
     }
 }
@@ -85,22 +89,29 @@ pub fn preferences() -> Preferences {
             .and_then(Language::parse)
             .unwrap_or(Language::Tr),
         tab_mode: lines.next().and_then(TabMode::parse).unwrap_or(TabMode::Fit),
+        focus_tunnel: lines.next() == Some("1"),
+        gesture_navigation: lines.next() == Some("1"),
     }
 }
 
 pub fn save_preferences(p: Preferences) -> std::io::Result<()> {
     write(
         "preferences.txt",
-        &format!("{}\n{}\n{}", u8::from(p.show_add), p.language.code(), p.tab_mode.code()),
+        &format!("{}\n{}\n{}\n{}\n{}", u8::from(p.show_add), p.language.code(), p.tab_mode.code(), u8::from(p.focus_tunnel), u8::from(p.gesture_navigation)),
     )
 }
 
-pub fn session() -> (usize, Vec<String>) {
+pub fn session() -> (usize, Vec<(String, bool)>) {
     let data = read("session.txt");
     let mut lines = data.lines();
     let active = lines.next().and_then(|s| s.parse().ok()).unwrap_or(0);
     let addresses = lines
         .filter_map(|line| {
+            let (line, awake) = if let Some(hex) = line.strip_prefix("1:") {
+                (hex, true)
+            } else {
+                (line.strip_prefix("0:").unwrap_or(line), false)
+            };
             if line.len() % 2 != 0 || !line.is_ascii() {
                 return None;
             }
@@ -114,15 +125,16 @@ pub fn session() -> (usize, Vec<String>) {
                 || address.starts_with("http://")
                 || address == crate::browser::NEW_TAB_ADDRESS
                 || address == crate::browser::SETTINGS_ADDRESS)
-                .then_some(address)
+                .then_some((address, awake))
         })
         .collect();
     (active, addresses)
 }
 
-pub fn save_session(active: usize, addresses: &[String]) -> std::io::Result<()> {
+pub fn save_session(active: usize, addresses: &[(String, bool)]) -> std::io::Result<()> {
     let mut data = format!("{active}\n");
-    for address in addresses {
+    for (address, awake) in addresses {
+        data.push_str(if *awake { "1:" } else { "0:" });
         for byte in address.bytes() {
             data.push_str(&format!("{byte:02x}"));
         }

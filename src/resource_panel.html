@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root { color-scheme: dark; font: 12px "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 4px; background: #171717; color: #e4e4e4; }
+    .panel { padding: 12px; border: 1px solid #3b3b3b; border-radius: 10px; background: #222; }
+    h1 { margin: 0 0 10px; color: #aaa; font-size: 11px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+    .metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .label { color: #999; font-size: 10px; font-weight: 600; letter-spacing: .04em; }
+    .value { color: #f0f0f0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .value small { margin-left: 4px; color: #999; font-size: 10px; font-weight: 400; }
+    .extra { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #393939; color: #aaa; font-size: 10px; }
+    .extra[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <section class="panel" aria-label="Browser resources">
+    <h1 data-i18n="resources">Tarayıcı kaynakları</h1>
+    <div class="grid">
+      <div class="metric"><span class="label">CPU</span><span class="value" id="cpu">—</span></div>
+      <div class="metric"><span class="label">GPU</span><span class="value" id="gpu">—</span></div>
+      <div class="metric"><span class="label">RAM</span><span class="value"><span id="ram">—</span><small id="ram-pct"></small></span></div>
+      <div class="metric"><span class="label">JS</span><span class="value"><span id="js">—</span><small id="js-pct"></small></span></div>
+    </div>
+    <div class="extra" id="extra" hidden>
+      <span id="vram"></span><span id="shared"></span>
+    </div>
+  </section>
+  <script>__I18N__</script>
+  <script>
+    let sample = {}, heap = null, limit = null;
+    const valid = n => Number.isFinite(n) && n >= 0;
+    const bytes = n => !valid(n) ? '—' : n >= 1073741824
+      ? (n / 1073741824).toFixed(2) + ' GB' : (n / 1048576).toFixed(1) + ' MB';
+    const percent = n => valid(n) ? n.toFixed(1) + '%' : '—';
+    const ratio = (n, total) => valid(n) && valid(total) && total > 0 ? percent(100 * n / total) : '';
+    const put = (id, value) => {
+      const node = document.getElementById(id);
+      if (node.textContent !== value) node.textContent = value;
+    };
+    function render() {
+      put('cpu', percent(sample.cpu));
+      put('gpu', percent(sample.gpu));
+      put('ram', bytes(sample.ram));
+      put('js', bytes(heap));
+      put('ram-pct', ratio(sample.ram, sample.ramTotal));
+      put('js-pct', ratio(heap, limit));
+      put('vram', valid(sample.dedicated) ? 'VRAM ' + bytes(sample.dedicated) : '');
+      put('shared', valid(sample.shared) ? t('sharedShort') + ' ' + bytes(sample.shared) : '');
+      document.getElementById('extra').hidden = !valid(sample.dedicated) && !valid(sample.shared);
+    }
+    window.setResources = value => { sample = value || {}; render(); };
+    window.setActiveMemory = (used, max) => { heap = used; limit = max; render(); };
+    __INITIAL_RESOURCES__
+  </script>
+</body>
+</html>

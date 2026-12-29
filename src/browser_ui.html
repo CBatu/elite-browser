@@ -34,9 +34,9 @@
     #address::placeholder { color: #888; }
     .memory-chip { padding: 0 9px; display: flex; align-items: center; justify-content: center; height: 30px; border: 1px solid #333; border-radius: 8px; color: #aaa; background: #1b1b1b; font: 11px/1 "Segoe UI", sans-serif; white-space: nowrap; }
     #notice { position: absolute; top: 40px; right: 12px; z-index: 5; padding: 12px 24px; background: #252525; border: 1px solid #494949; border-radius: 9px; box-shadow: 0 5px 15px #0008; font-size: 14px; }
-    @media (max-width: 560px) { .memory-chip { display: none; } .row { gap: 3px; } }
+    @media (max-width: 560px) { .memory-chip { padding: 0 4px; font-size: 10px; } .row { gap: 3px; } }
     .shell { background: #171717; border-bottom-color: #343434; }
-    .tabs { overflow: visible; }
+    .tabs { overflow: hidden; min-width: 0; width: 100%; }
     .tab-strip { position: relative; display: flex; align-items: center; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
     .tab-strip::-webkit-scrollbar { display: none; }
     .tab-item { flex: 0 0 170px; border: 1px solid #303030; background: #1e1e1e; }
@@ -78,6 +78,18 @@
     @container (max-width: 55px) { .tab-close { display: none; } }
     @container (max-width: 26px) { .tab-icon { display: none; } }
     .tab-icon.brand-mark { background: transparent; }
+    .tab-context { position: absolute; z-index: 20; top: 35px; padding: 4px; background: #262626; border: 1px solid #454545; border-radius: 8px; box-shadow: 0 4px 12px #0008; }
+    .tab-context[hidden] { display: none; }
+    .tab-context button { display: block; padding: 5px 12px; font-size: 12px; color: #eee; white-space: nowrap; }
+    .more-button { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0; border-radius: 8px; color: #b8b8b8; }
+    .more-button svg { width: 20px; height: 20px; }
+    .more-button[aria-expanded="true"] { color: #fff; background: #303030; }
+    .memory-chip { gap: 8px; padding: 0 9px; border: 0; background: transparent; color: #ddd; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .memory-chip:hover, .memory-chip:focus-visible { background: #242424; }
+    .metric { display: inline-flex; align-items: baseline; gap: 4px; }
+    .metric-label { color: #939393; font-size: 10px; font-weight: 600; letter-spacing: .025em; }
+    .metric-divider { height: 13px; width: 1px; background: #383838; }
+    @media (max-width: 560px) { .memory-chip { gap: 4px; padding: 0 3px; } .metric { gap: 2px; } }
   </style>
 </head>
 <body>
@@ -93,15 +105,28 @@
         </button>
         <input id="address" spellcheck="false" autocomplete="off" data-i18n-label="address" data-i18n-placeholder="addressHint">
       </div>
-      <div id="memory" class="memory-chip">JS -- MB</div>
+      <button id="more-settings" class="more-button" type="button" aria-expanded="false" data-i18n-title="settings" data-i18n-label="settings">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg>
+      </button>
+      <div id="memory" class="memory-chip" tabindex="0">
+        <span class="metric"><span class="metric-label">RAM</span><span id="ram-value">—</span></span>
+        <span class="metric-divider" aria-hidden="true"></span>
+        <span class="metric"><span class="metric-label">JS</span><span id="js-value">—</span></span>
+      </div>
     </div>
     <div id="notice" role="status" hidden>Soon.</div>
   </div>
+  <div class="tab-context" id="tab-context" hidden><button type="button" id="add-tab-shortcut"></button></div>
   <script>__I18N__</script>
   <script>__SITE_ICONS__</script>
   <script>
     const send = message => window.ipc.postMessage(message);
     const address = document.querySelector('#address');
+    const settingsButton = document.querySelector('#more-settings');
+    settingsButton.onclick = () => send('settings');
+    window.setSettingsOpen = open => settingsButton.setAttribute('aria-expanded', String(!!open));
+    let focusEnabled = __FOCUS_ENABLED__;
+    window.setFocusEnabled = enabled => { focusEnabled = !!enabled; };
     function submitAddress() {
       const value = address.value.trim();
       if (!value) { address.focus(); return; }
@@ -127,6 +152,39 @@
     let renderedNames = [], renderedActive = 0;
     let tabMode = '__TAB_MODE__';
     const tabBar = document.querySelector('#tabs');
+    const tabContext = document.querySelector('#tab-context');
+    const addTabButton = document.querySelector('#add-tab-shortcut');
+    let contextTabId = null;
+    function hideTabMenu() { tabContext.hidden = true; contextTabId = null; }
+    function showTabMenu(event, item) {
+      event.preventDefault();
+      hideTabMenu();
+      if (!(item.address || '').startsWith('https://') && !(item.address || '').startsWith('http://')) return;
+      contextTabId = item.id;
+      addTabButton.textContent = t('addCurrentSite');
+      tabContext.hidden = false;
+      tabContext.style.left = Math.max(0, Math.min(event.clientX, window.innerWidth - tabContext.offsetWidth - 4)) + 'px';
+      addTabButton.focus();
+    }
+    addTabButton.onclick = () => {
+      if (contextTabId !== null) send('add-shortcut:' + contextTabId);
+      hideTabMenu();
+    };
+    document.addEventListener('pointerdown', event => { if (!tabContext.contains(event.target)) hideTabMenu(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') hideTabMenu(); });
+    window.addEventListener('blur', hideTabMenu);
+    document.addEventListener('contextmenu', event => event.preventDefault());
+    window.addTabShortcut = (encodedEntries, encodedUrl, encodedTitle) => {
+      const decode = value => new TextDecoder().decode(Uint8Array.from(atob(value), c => c.charCodeAt(0)));
+      let entries;
+      try { entries = JSON.parse(decode(encodedEntries) || '[]'); } catch (_) { return; }
+      if (!Array.isArray(entries)) return;
+      const url = new URL(decode(encodedUrl));
+      if (!['http:', 'https:'].includes(url.protocol)) return;
+      if (entries.some(entry => { try { return new URL(entry.url).href === url.href; } catch (_) { return false; } })) return;
+      entries.push({ url: url.href, name: decode(encodedTitle).trim() || url.hostname.replace(/^www\./, '') });
+      send('save-shortcuts:' + JSON.stringify(entries));
+    };
     tabBar.classList.add(tabMode);
     let lastWheel = -Infinity, wheelCarry = 0, wheelTarget = null;
     tabBar.addEventListener('wheel', event => {
@@ -144,7 +202,11 @@
       const direction = Math.sign(wheelCarry);
       wheelCarry = 0;
       const current = wheelTarget ?? renderedActive;
-      const next = Math.max(0, Math.min(renderedNames.length - 1, current + direction));
+      const tabIndices = renderedNames.map((item, index) => item.home ? -1 : index).filter(index => index >= 0);
+      if (!tabIndices.length) return;
+      const position = tabIndices.indexOf(current);
+      const next = position < 0 ? (direction > 0 ? tabIndices[0] : tabIndices[tabIndices.length - 1])
+        : tabIndices[Math.max(0, Math.min(tabIndices.length - 1, position + direction))];
       wheelTarget = next;
       if (next !== current) send('switch:' + next);
     }, { passive: false });
@@ -161,16 +223,55 @@
     window.setAddress = (value, force = false) => {
       if (force || document.activeElement !== address) address.value = value.startsWith('elite://') || value.startsWith('data:text/html') ? '' : value;
     };
-    window.setMemory = (jsBytes, processBytes) => {
-      const format = bytes => (bytes / 1048576).toFixed(1) + ' MB';
-      const hasJs = Number.isFinite(jsBytes) && jsBytes >= 0;
-      const hasProcess = Number.isFinite(processBytes) && processBytes >= 0;
-      document.querySelector('#memory').textContent = (hasProcess ? 'RAM ' + format(processBytes) + ' · ' : '') + 'JS ' + (hasJs ? format(jsBytes) : '-- MB');
+    const memoryChip = document.querySelector('#memory');
+    const ramValue = document.querySelector('#ram-value');
+    const jsValue = document.querySelector('#js-value');
+    let resources = {}, activeMemory = {}, chipHovered = false;
+    const valid = value => Number.isFinite(value) && value >= 0;
+    const formatBytes = bytes => {
+      if (!valid(bytes)) return '—';
+      return bytes >= 1073741824 ? (bytes / 1073741824).toFixed(2) + ' GB' : (bytes / 1048576).toFixed(1) + ' MB';
     };
+    function renderResources() {
+      const ram = formatBytes(resources.ram);
+      const js = formatBytes(activeMemory.js);
+      if (ramValue.textContent !== ram) ramValue.textContent = ram;
+      if (jsValue.textContent !== js) jsValue.textContent = js;
+      memoryChip.setAttribute('aria-label', t('resources') + ', RAM ' + ram + ', JS ' + js);
+    }
+    let chipFocused = false;
+    function updateDetailTracking() {
+      const enabled = chipHovered || chipFocused;
+      if (enabled !== detailTracking) {
+        detailTracking = enabled;
+        send('resource-details:' + (enabled ? '1' : '0'));
+      }
+    }
+    let detailTracking = false;
+    memoryChip.addEventListener('pointerenter', () => { chipHovered = true; updateDetailTracking(); });
+    memoryChip.addEventListener('pointerleave', () => { chipHovered = false; updateDetailTracking(); });
+    memoryChip.addEventListener('focus', () => { chipFocused = true; renderResources(); updateDetailTracking(); });
+    memoryChip.addEventListener('blur', () => { chipFocused = false; updateDetailTracking(); });
+    window.addEventListener('blur', () => {
+      chipHovered = false;
+      chipFocused = false;
+      updateDetailTracking();
+    });
+    window.setResources = value => { resources = value || {}; renderResources(); };
+    window.setMemory = (jsBytes, processBytes, limit) => {
+      activeMemory = { js: jsBytes, process: processBytes, limit };
+      renderResources();
+    };
+    const previousLanguageHandler = window.onLanguageChanged;
+    window.onLanguageChanged = () => { previousLanguageHandler?.(); renderResources(); };
     window.focusAddress = () => { address.focus(); address.select(); };
     window.renderTabs([{id:0, title:'Home', home:true, keepAwake:false}], 0);
     window.setAddress('');
     window.addEventListener('keydown', event => {
+      if (focusEnabled && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey &&
+          document.activeElement !== address && ['f', 'l'].includes(event.key.toLowerCase())) {
+        event.preventDefault(); send('focus-tunnel'); return;
+      }
       if (event.ctrlKey && event.key.toLowerCase() === 'l') { event.preventDefault(); address.focus(); address.select(); }
       if (event.ctrlKey && event.key.toLowerCase() === 'r') { event.preventDefault(); send('reload'); }
       if (event.ctrlKey && event.key.toLowerCase() === 't') { event.preventDefault(); send('new'); }

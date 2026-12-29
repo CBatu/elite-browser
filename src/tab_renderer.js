@@ -1,5 +1,19 @@
 let stripNode, homeNode, homeIndex = 0, scrollTarget = null;
 const tabNodes = new Map();
+let stripNaturalWidth = 0;
+function layoutTabs() {
+  if (!stripNode) return;
+  const children = [...tabBar.children].filter(node => !node.hidden);
+  const gap = parseFloat(getComputedStyle(tabBar).columnGap) || 0;
+  const reserved = children.reduce((sum, node) => {
+    if (node === stripNode) return sum;
+    if (node.classList.contains('spacer')) return sum + (parseFloat(getComputedStyle(node).minWidth) || 0);
+    return sum + node.getBoundingClientRect().width;
+  }, gap * Math.max(0, children.length - 1));
+  const available = Math.max(0, tabBar.clientWidth - reserved);
+  const width = Math.min(stripNaturalWidth, available) + 'px';
+  if (stripNode.style.width !== width) stripNode.style.width = width;
+}
 
 function initializeTabBar() {
   homeNode = document.createElement('button');
@@ -28,16 +42,15 @@ function initializeTabBar() {
     }
   };
   spacer.onpointerup = spacer.onpointercancel = () => { dragStart = null; };
-  const settings = document.createElement('button');
-  settings.className = 'settings'; settings.onclick = () => send('settings');
   const minimize = document.createElement('button');
   minimize.className = 'window-control'; minimize.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10h12"/></svg>'; minimize.onclick = () => send('minimize');
   const maximize = document.createElement('button');
   maximize.className = 'window-control'; maximize.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="1.5"/></svg>'; maximize.onclick = () => send('maximize');
   const exit = document.createElement('button');
   exit.className = 'window-control'; exit.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>'; exit.onclick = () => send('window-close');
-  tabBar.append(homeNode, stripNode, add, spacer, settings, minimize, maximize, exit);
-  return { add, settings, minimize, maximize, exit };
+  tabBar.append(homeNode, stripNode, add, spacer, minimize, maximize, exit);
+  new ResizeObserver(() => layoutTabs()).observe(tabBar);
+  return { add, minimize, maximize, exit };
 }
 
 function createTabNode() {
@@ -51,11 +64,12 @@ function createTabNode() {
   const close = document.createElement('button');
   close.className = 'tab-close';
   close.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>';
-  const record = { node, icon, select, lock, close, index: 0, iconKey: '', awake: null };
+  const record = { node, icon, select, lock, close, index: 0, item: null, iconKey: '', awake: null };
   select.onclick = () => send('switch:' + record.index);
   lock.onclick = () => send('awake:' + record.index);
   close.onclick = () => send('close:' + record.index);
   node.onclick = event => { if (!event.target.closest('button')) send('switch:' + record.index); };
+  node.oncontextmenu = event => showTabMenu(event, record.item);
   node.append(icon, select, lock, close);
   return record;
 }
@@ -106,7 +120,6 @@ window.renderTabs = (names, activeIndex) => {
   homeNode.title = t('home');
   homeNode.setAttribute('aria-label', t('home'));
   tabControls.add.title = t('newTabAction');
-  if (tabControls.settings.textContent !== t('settings')) tabControls.settings.textContent = t('settings');
   tabControls.minimize.title = t('minimize');
   tabControls.maximize.title = t('maximize');
   tabControls.exit.title = t('closeWindow');
@@ -116,12 +129,13 @@ window.renderTabs = (names, activeIndex) => {
   for (const [id, record] of tabNodes) {
     if (!ids.has(id)) { record.node.remove(); tabNodes.delete(id); }
   }
-  const stripWidth = Math.max(0, visible.length * 170 + (visible.length - 1) * 5) + 'px';
-  if (stripNode.style.width !== stripWidth) stripNode.style.width = stripWidth;
+  stripNaturalWidth = Math.max(0, visible.length * 170 + (visible.length - 1) * 5);
+  layoutTabs();
   visible.forEach(({ item, index }, position) => {
     let record = tabNodes.get(item.id);
     if (!record) { record = createTabNode(); tabNodes.set(item.id, record); }
     record.index = index;
+    record.item = item;
     const classes = 'tab-item ' + (item.keepAwake ? 'awake' : 'asleep') + (index === activeIndex ? ' active' : '');
     if (record.node.className !== classes) record.node.className = classes;
     const title = item.address === 'elite://newtab' ? t('newTab') : item.title;

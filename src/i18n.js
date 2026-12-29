@@ -68,6 +68,42 @@ Object.assign(translations.tr, { fitInfo:'Sekmeler alana sığar.', scrollInfo:'
 Object.assign(translations.en, { fitInfo:'Fit tabs to the available space.', scrollInfo:'Keep tabs at a fixed width.' });
 Object.assign(translations.de, { fitInfo:'Tabs an den Platz anpassen.', scrollInfo:'Feste Tab-Breite beibehalten.' });
 Object.assign(translations.es, { fitInfo:'Ajustar al espacio disponible.', scrollInfo:'Mantener un ancho fijo.' });
+Object.assign(translations.tr, { addCurrentSite:'Site ekle' });
+Object.assign(translations.en, { addCurrentSite:'Add site' });
+Object.assign(translations.de, { addCurrentSite:'Website hinzufügen' });
+Object.assign(translations.es, { addCurrentSite:'Añadir sitio' });
+Object.assign(translations.tr, { resources:'Tarayıcı kaynakları', cpu:'CPU (tüm işlemciler)', gpu:'GPU (en yoğun motor)', ram:'RAM (işlem çalışma kümeleri)', vram:'GPU özel bellek', shared:'GPU paylaşılan bellek / sistem RAM', jsHeap:'Etkin sekme JS yığını', unavailable:'Kullanılamıyor' });
+Object.assign(translations.en, { resources:'Browser resources', cpu:'CPU (all processors)', gpu:'GPU (busiest engine)', ram:'RAM (process working sets)', vram:'GPU dedicated memory', shared:'GPU shared memory / system RAM', jsHeap:'Active tab JS heap', unavailable:'Unavailable' });
+Object.assign(translations.de, { resources:'Browser-Ressourcen', cpu:'CPU (alle Prozessoren)', gpu:'GPU (stärkste Engine)', ram:'RAM (Prozessarbeitssätze)', vram:'Dedizierter GPU-Speicher', shared:'Geteilter GPU-Speicher / System-RAM', jsHeap:'JS-Heap des aktiven Tabs', unavailable:'Nicht verfügbar' });
+Object.assign(translations.es, { resources:'Recursos del navegador', cpu:'CPU (todos los procesadores)', gpu:'GPU (motor más ocupado)', ram:'RAM (conjuntos de trabajo)', vram:'Memoria GPU dedicada', shared:'Memoria GPU compartida / RAM del sistema', jsHeap:'Montículo JS de la pestaña activa', unavailable:'No disponible' });
+Object.assign(translations.tr, { privateMemory:'Etkin sekme işlemi özel bellek' });
+Object.assign(translations.en, { privateMemory:'Active tab process private memory' });
+Object.assign(translations.de, { privateMemory:'Privater Speicher des aktiven Tab-Prozesses' });
+Object.assign(translations.es, { privateMemory:'Memoria privada del proceso de la pestaña activa' });
+Object.assign(translations.tr, { privateRam:'RAM (özel çalışma kümeleri)' });
+Object.assign(translations.en, { privateRam:'RAM (private working sets)' });
+Object.assign(translations.de, { privateRam:'RAM (private Arbeitssätze)' });
+Object.assign(translations.es, { privateRam:'RAM (conjuntos de trabajo privados)' });
+Object.assign(translations.tr, { sharedShort:'Paylaşılan' });
+Object.assign(translations.en, { sharedShort:'Shared' });
+Object.assign(translations.de, { sharedShort:'Geteilt' });
+Object.assign(translations.es, { sharedShort:'Compartida' });
+Object.assign(translations.tr, {
+  focusTunnel:'Focus Tunnel', focusTunnelInfo:'Site içeriğine odaklanmak için tarayıcı arayüzünü gizle.',
+  gestureNavigation:'Gesture Navigation', gestureNavigationInfo:'Fare yan tuşlarıyla sayfalar arasında gezin.'
+});
+Object.assign(translations.en, {
+  focusTunnel:'Focus Tunnel', focusTunnelInfo:'Hide browser controls to focus on the page.',
+  gestureNavigation:'Gesture Navigation', gestureNavigationInfo:'Navigate pages with the mouse side buttons.'
+});
+Object.assign(translations.de, {
+  focusTunnel:'Focus Tunnel', focusTunnelInfo:'Browseroberfläche ausblenden, um sich auf die Seite zu konzentrieren.',
+  gestureNavigation:'Gesture Navigation', gestureNavigationInfo:'Mit den seitlichen Maustasten zwischen Seiten wechseln.'
+});
+Object.assign(translations.es, {
+  focusTunnel:'Focus Tunnel', focusTunnelInfo:'Oculta la interfaz del navegador para centrarte en la página.',
+  gestureNavigation:'Gesture Navigation', gestureNavigationInfo:'Navega entre páginas con los botones laterales del ratón.'
+});
 let currentLanguage = '__LANG__';
 function t(key) { return translations[currentLanguage]?.[key] || translations.tr[key] || key; }
 window.setLanguage = language => {

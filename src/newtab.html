@@ -171,6 +171,12 @@
       if (editor.open) editor.close();
       render(); updateDate();
     };
+    window.setShortcuts = encoded => {
+      try {
+        const updated = JSON.parse(decode(encoded) || '[]');
+        if (Array.isArray(updated)) { entries = updated; render(); }
+      } catch (_) {}
+    };
     window.setShowAdd = value => { showAdd = value; render(); };
     window.onLanguageChanged = () => { render(); updateDate(); };
     render(); updateDate(); setInterval(updateDate, 30000);

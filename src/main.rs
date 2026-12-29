@@ -2,6 +2,8 @@ mod app;
 mod browser;
 mod shortcuts;
 mod state;
+mod resources;
+mod window_frame;
 
 fn main() -> wry::Result<()> {
     // Set the WebView2 initial surface color before creating any WebViews.
