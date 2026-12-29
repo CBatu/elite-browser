@@ -1,10 +1,11 @@
 use tao::{event_loop::EventLoopProxy, window::Window};
 #[cfg(target_os = "windows")]
 use webview2_com::{
-    AcceleratorKeyPressedEventHandler, ClearBrowsingDataCompletedHandler, CoTaskMemPWSTR, ContainsFullScreenElementChangedEventHandler, GetProcessExtendedInfosCompletedHandler,
+    AcceleratorKeyPressedEventHandler, ClearBrowsingDataCompletedHandler, CoTaskMemPWSTR,
+    ContainsFullScreenElementChangedEventHandler, GetProcessExtendedInfosCompletedHandler,
     Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_13, ICoreWebView2Environment8, ICoreWebView2Environment13,
-        ICoreWebView2Profile2,
+        ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_13, ICoreWebView2Environment8,
+        ICoreWebView2Environment13, ICoreWebView2Profile2,
     },
     TrySuspendCompletedHandler,
 };
@@ -42,14 +43,22 @@ fn localized_html(template: &str) -> String {
 
 #[derive(Debug)]
 pub enum UserEvent {
-    PageFullscreen { tab_id: usize, enabled: bool },
+    PageFullscreen {
+        tab_id: usize,
+        enabled: bool,
+    },
     FullscreenActivity,
     FullscreenControl(String),
-    FullscreenState { tab_id: usize, json: String },
+    FullscreenState {
+        tab_id: usize,
+        json: String,
+    },
     SetFocusTunnel(bool),
     SetGestureNavigation(bool),
     ToggleFocusTunnel,
-    NavigationOptionsReady { tab_id: usize },
+    NavigationOptionsReady {
+        tab_id: usize,
+    },
     ResourceDetails(bool),
     ResourceUpdate(crate::resources::Sample),
     ShortcutsChanged(String),
@@ -60,8 +69,13 @@ pub enum UserEvent {
     ToggleSettingsPanel,
     CloseSettingsPanel,
     ToolbarReady,
-    ClearBrowsingData { tab_id: usize },
-    BrowsingDataCleared { tab_id: usize, success: bool },
+    ClearBrowsingData {
+        tab_id: usize,
+    },
+    BrowsingDataCleared {
+        tab_id: usize,
+        success: bool,
+    },
     Navigate(String),
     Back,
     Forward,
@@ -77,13 +91,34 @@ pub enum UserEvent {
     ToggleMaximizeWindow,
     CloseWindow,
     DragWindow,
-    PageReady { tab_id: usize },
-    MemoryUpdate { tab_id: usize, bytes: u64, limit: Option<u64> },
-    ProcessMemoryUpdate { tab_id: usize, bytes: u64 },
-    AddressChanged { tab_id: usize, address: String },
-    NavigationStarted { tab_id: usize, address: String },
-    IconChanged { tab_id: usize, icon: String },
-    TitleChanged { tab_id: usize, title: String },
+    PageReady {
+        tab_id: usize,
+    },
+    MemoryUpdate {
+        tab_id: usize,
+        bytes: u64,
+        limit: Option<u64>,
+    },
+    ProcessMemoryUpdate {
+        tab_id: usize,
+        bytes: u64,
+    },
+    AddressChanged {
+        tab_id: usize,
+        address: String,
+    },
+    NavigationStarted {
+        tab_id: usize,
+        address: String,
+    },
+    IconChanged {
+        tab_id: usize,
+        icon: String,
+    },
+    TitleChanged {
+        tab_id: usize,
+        title: String,
+    },
 }
 
 pub const TOOLBAR_HEIGHT: u32 = 80;
@@ -110,12 +145,17 @@ pub fn toolbar_bounds(width: u32) -> Rect {
 pub fn resource_panel_bounds(width: u32) -> Rect {
     let panel_width = 270.min(width.saturating_sub(12)).max(1);
     Rect {
-        position: LogicalPosition::new(width.saturating_sub(panel_width + 8), TOOLBAR_HEIGHT).into(),
+        position: LogicalPosition::new(width.saturating_sub(panel_width + 8), TOOLBAR_HEIGHT)
+            .into(),
         size: LogicalSize::new(panel_width, 166).into(),
     }
 }
 
-pub fn create_resource_panel(window: &Window, width: u32, initial_script: &str) -> wry::Result<WebView> {
+pub fn create_resource_panel(
+    window: &Window,
+    width: u32,
+    initial_script: &str,
+) -> wry::Result<WebView> {
     let html = localized_html(include_str!("resource_panel.html"))
         .replace("__INITIAL_RESOURCES__", initial_script);
     WebViewBuilder::new()
@@ -140,9 +180,33 @@ pub fn focus_bounds(physical_width: u32, physical_height: u32) -> Rect {
     }
 }
 
+pub fn page_fullscreen_bounds(window: &Window) -> Rect {
+    // A WebView is a child of the Tao window, so its bounds must match the
+    // parent's client area. Monitor dimensions can include pixels outside the
+    // client area (especially after maximizing and then entering fullscreen).
+    #[cfg(target_os = "windows")]
+    {
+        use tao::platform::windows::WindowExtWindows;
+        use windows::Win32::{Foundation::RECT, UI::WindowsAndMessaging::GetClientRect};
+
+        let hwnd = windows::Win32::Foundation::HWND(window.hwnd() as *mut std::ffi::c_void);
+        let mut rect = RECT::default();
+        if unsafe { GetClientRect(hwnd, &mut rect) }.is_ok() {
+            let width = (rect.right - rect.left).max(1) as u32;
+            let height = (rect.bottom - rect.top).max(1) as u32;
+            return focus_bounds(width, height);
+        }
+    }
+
+    let size = window.inner_size();
+    focus_bounds(size.width, size.height)
+}
+
 pub fn fullscreen_controls_bounds(window: &Window) -> Rect {
     let size = window.inner_size();
-    let height = ((80.0 * window.scale_factor()).round() as u32).min(size.height).max(1);
+    let height = ((80.0 * window.scale_factor()).round() as u32)
+        .min(size.height)
+        .max(1);
     Rect {
         position: PhysicalPosition::new(0, size.height.saturating_sub(height) as i32).into(),
         size: PhysicalSize::new(size.width.max(1), height).into(),
@@ -150,7 +214,9 @@ pub fn fullscreen_controls_bounds(window: &Window) -> Rect {
 }
 
 pub fn create_fullscreen_controls(
-    window: &Window, proxy: EventLoopProxy<UserEvent>, language: crate::state::Language,
+    window: &Window,
+    proxy: EventLoopProxy<UserEvent>,
+    language: crate::state::Language,
 ) -> wry::Result<WebView> {
     let html = localized_html(include_str!("fullscreen_controls.html"))
         .replace("__PLAYER_LANG__", language.code());
@@ -172,11 +238,23 @@ pub fn raise_fullscreen_controls(panel: &WebView) {
     {
         use windows::Win32::{
             Foundation::HWND,
-            UI::WindowsAndMessaging::{SetWindowPos, HWND_TOP, SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE},
+            UI::WindowsAndMessaging::{
+                HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
+            },
         };
         let mut hwnd = HWND::default();
         if unsafe { panel.controller().ParentWindow(&mut hwnd) }.is_ok() {
-            let _ = unsafe { SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+            let _ = unsafe {
+                SetWindowPos(
+                    hwnd,
+                    HWND_TOP,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                )
+            };
         }
     }
     #[cfg(not(target_os = "windows"))]
@@ -185,20 +263,38 @@ pub fn raise_fullscreen_controls(panel: &WebView) {
 
 pub fn fullscreen_action(view: &WebView, message: &str) {
     let (action, value) = if let Some(value) = message.strip_prefix("seek:") {
-        let Ok(value) = value.parse::<u32>() else { return; };
+        let Ok(value) = value.parse::<u32>() else {
+            return;
+        };
         ("seek", value.min(1000) as f64)
     } else if let Some(value) = message.strip_prefix("speed:") {
-        let Ok(value) = value.parse::<f64>() else { return; };
-        if ![0.5, 0.75, 1.0, 1.25, 1.5, 2.0].contains(&value) { return; }
+        let Ok(value) = value.parse::<f64>() else {
+            return;
+        };
+        if ![0.5, 0.75, 1.0, 1.25, 1.5, 2.0].contains(&value) {
+            return;
+        }
         ("speed", value)
     } else if let Some(action) = message.strip_prefix("action:") {
-        if !["play", "mute", "captions", "settings", "cinema", "cast", "exit"].contains(&action) { return; }
+        if ![
+            "play", "mute", "captions", "settings", "cinema", "cast", "exit",
+        ]
+        .contains(&action)
+        {
+            return;
+        }
         (action, 0.0)
-    } else { return; };
-    if action == "exit" {
-        let _ = view.evaluate_script("if (document.fullscreenElement) document.exitFullscreen().catch(() => {});");
     } else {
-        let _ = view.evaluate_script(&format!("window.__elitePlayer?.action('{action}',{value});"));
+        return;
+    };
+    if action == "exit" {
+        let _ = view.evaluate_script(
+            "if (document.fullscreenElement) document.exitFullscreen().catch(() => {});",
+        );
+    } else {
+        let _ = view.evaluate_script(&format!(
+            "window.__elitePlayer?.action('{action}',{value});"
+        ));
     }
 }
 
@@ -217,7 +313,12 @@ pub fn create_toolbar(
     WebViewBuilder::new()
         .with_bounds(bounds)
         .with_html(localized_html(include_str!("browser_ui.html")).replace(
-            "__FOCUS_ENABLED__", if crate::state::preferences().focus_tunnel { "true" } else { "false" }
+            "__FOCUS_ENABLED__",
+            if crate::state::preferences().focus_tunnel {
+                "true"
+            } else {
+                "false"
+            },
         ))
         .with_ipc_handler(move |request| {
             let message = request.body();
@@ -235,7 +336,10 @@ pub fn create_toolbar(
                 Some(UserEvent::ToolbarReady)
             } else if message == "new" {
                 Some(UserEvent::NewTab(NEW_TAB_ADDRESS.to_owned()))
-            } else if let Some(id) = message.strip_prefix("add-shortcut:").and_then(|v| v.parse().ok()) {
+            } else if let Some(id) = message
+                .strip_prefix("add-shortcut:")
+                .and_then(|v| v.parse().ok())
+            {
                 Some(UserEvent::AddTabShortcut(id))
             } else if message == "close" {
                 Some(UserEvent::CloseTab(usize::MAX))
@@ -354,8 +458,18 @@ pub fn create_page(
         page.with_html(
             localized_html(include_str!("settings.html"))
                 .replace("__ELITE_TOKEN__", &shortcut_token)
-                .replace("__FOCUS_TUNNEL__", if prefs.focus_tunnel { "true" } else { "false" })
-                .replace("__GESTURE_NAVIGATION__", if prefs.gesture_navigation { "true" } else { "false" })
+                .replace(
+                    "__FOCUS_TUNNEL__",
+                    if prefs.focus_tunnel { "true" } else { "false" },
+                )
+                .replace(
+                    "__GESTURE_NAVIGATION__",
+                    if prefs.gesture_navigation {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                )
                 .replace(
                     "__SHOW_ADD__",
                     if prefs.show_add { "true" } else { "false" },
@@ -381,18 +495,23 @@ pub fn create_page(
     } else {
         page.with_url(address)
     };
-    let view = page.with_initialization_script(&shortcut_script)
+    let view = page
+        .with_initialization_script(&shortcut_script)
         .with_ipc_handler(move |request| {
             let Some(action) = request.body().strip_prefix(&format!("{shortcut_token}|")) else {
                 return;
             };
             if let Some(value) = action.strip_prefix("save-shortcuts:") {
                 if is_new_tab {
-                    let _ = shortcut_proxy.send_event(UserEvent::ShortcutsChanged(value.to_owned()));
+                    let _ =
+                        shortcut_proxy.send_event(UserEvent::ShortcutsChanged(value.to_owned()));
                 }
                 return;
             }
-            let event = if let Some(mode) = action.strip_prefix("tab-mode:").and_then(crate::state::TabMode::parse) {
+            let event = if let Some(mode) = action
+                .strip_prefix("tab-mode:")
+                .and_then(crate::state::TabMode::parse)
+            {
                 Some(UserEvent::SetTabMode(mode))
             } else if let Some(language) = action
                 .strip_prefix("language:")
@@ -440,14 +559,15 @@ pub fn create_page(
                 }
             } else if let Some(address) = action.strip_prefix("navigate:") {
                 Some(UserEvent::Navigate(resolve_address(address)))
-            } else if let Some((bytes, limit)) = action
-                .strip_prefix("memory:")
-                .and_then(|value| {
-                    let (used, limit) = value.split_once(':').unwrap_or((value, ""));
-                    Some((used.parse::<u64>().ok()?, limit.parse::<u64>().ok()))
+            } else if let Some((bytes, limit)) = action.strip_prefix("memory:").and_then(|value| {
+                let (used, limit) = value.split_once(':').unwrap_or((value, ""));
+                Some((used.parse::<u64>().ok()?, limit.parse::<u64>().ok()))
+            }) {
+                Some(UserEvent::MemoryUpdate {
+                    tab_id,
+                    bytes,
+                    limit,
                 })
-            {
-                Some(UserEvent::MemoryUpdate { tab_id, bytes, limit })
             } else {
                 match action {
                     "focus" => Some(UserEvent::FocusAddress),
@@ -473,7 +593,8 @@ pub fn create_page(
         .with_navigation_handler(move |address| {
             if address.starts_with("https://") || address.starts_with("http://") {
                 let _ = navigation_proxy.send_event(UserEvent::NavigationStarted {
-                    tab_id, address: address.to_owned(),
+                    tab_id,
+                    address: address.to_owned(),
                 });
             }
             true
@@ -492,35 +613,45 @@ pub fn create_page(
         .build_as_child(window)?;
     #[cfg(target_os = "windows")]
     {
-        let escape_handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |controller, args| {
-            if let (Some(controller), Some(args)) = (controller, args) {
-                let mut key = 0;
-                let mut fullscreen = windows::Win32::Foundation::BOOL(0);
-                if unsafe { args.VirtualKey(&mut key) }.is_ok() && key == 0x1B {
-                    if let Ok(core) = unsafe { controller.CoreWebView2() } {
-                        if unsafe { core.ContainsFullScreenElement(&mut fullscreen) }.is_ok() && fullscreen.as_bool() {
-                            let _ = unsafe { args.SetHandled(true) };
-                            let _ = escape_proxy.send_event(UserEvent::FullscreenControl("action:exit".to_owned()));
+        let escape_handler =
+            AcceleratorKeyPressedEventHandler::create(Box::new(move |controller, args| {
+                if let (Some(controller), Some(args)) = (controller, args) {
+                    let mut key = 0;
+                    let mut fullscreen = windows::Win32::Foundation::BOOL(0);
+                    if unsafe { args.VirtualKey(&mut key) }.is_ok() && key == 0x1B {
+                        if let Ok(core) = unsafe { controller.CoreWebView2() } {
+                            if unsafe { core.ContainsFullScreenElement(&mut fullscreen) }.is_ok()
+                                && fullscreen.as_bool()
+                            {
+                                let _ = unsafe { args.SetHandled(true) };
+                                let _ = escape_proxy.send_event(UserEvent::FullscreenControl(
+                                    "action:exit".to_owned(),
+                                ));
+                            }
                         }
-                    }
-                }
-            }
-            Ok(())
-        }));
-        let mut escape_token = Default::default();
-        let _ = unsafe { view.controller().add_AcceleratorKeyPressed(&escape_handler, &mut escape_token) };
-        if let Ok(core) = unsafe { view.controller().CoreWebView2() } {
-            let handler = ContainsFullScreenElementChangedEventHandler::create(Box::new(move |sender, _| {
-                if let Some(core) = sender {
-                    let mut contains = windows::Win32::Foundation::BOOL(0);
-                    if unsafe { core.ContainsFullScreenElement(&mut contains) }.is_ok() {
-                        let _ = fullscreen_proxy.send_event(UserEvent::PageFullscreen {
-                            tab_id, enabled: contains.as_bool(),
-                        });
                     }
                 }
                 Ok(())
             }));
+        let mut escape_token = Default::default();
+        let _ = unsafe {
+            view.controller()
+                .add_AcceleratorKeyPressed(&escape_handler, &mut escape_token)
+        };
+        if let Ok(core) = unsafe { view.controller().CoreWebView2() } {
+            let handler =
+                ContainsFullScreenElementChangedEventHandler::create(Box::new(move |sender, _| {
+                    if let Some(core) = sender {
+                        let mut contains = windows::Win32::Foundation::BOOL(0);
+                        if unsafe { core.ContainsFullScreenElement(&mut contains) }.is_ok() {
+                            let _ = fullscreen_proxy.send_event(UserEvent::PageFullscreen {
+                                tab_id,
+                                enabled: contains.as_bool(),
+                            });
+                        }
+                    }
+                    Ok(())
+                }));
             let mut token = Default::default();
             let _ = unsafe { core.add_ContainsFullScreenElementChanged(&handler, &mut token) };
         }
@@ -810,7 +941,10 @@ pub fn process_ids(view: &WebView) -> Option<Vec<u32>> {
         Some(ids)
     }
     #[cfg(not(target_os = "windows"))]
-    { let _ = view; None }
+    {
+        let _ = view;
+        None
+    }
 }
 
 #[cfg(target_os = "windows")]

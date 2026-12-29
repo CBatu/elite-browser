@@ -30,7 +30,9 @@ struct Tab {
 
 impl Tab {
     fn view(&self) -> &WebView {
-        self.view.as_ref().expect("active or retained tab must have a view")
+        self.view
+            .as_ref()
+            .expect("active or retained tab must have a view")
     }
     fn record_address(&mut self, address: &str) {
         if self
@@ -121,10 +123,20 @@ pub fn run() -> wry::Result<()> {
         next_tab_id += 1;
         let view = if awake || id == saved_active {
             match browser::create_page(
-                &window, proxy.clone(), id, &address, browser::page_bounds(width, height),
+                &window,
+                proxy.clone(),
+                id,
+                &address,
+                browser::page_bounds(width, height),
             ) {
-                Ok(view) => { let _ = view.set_visible(false); Some(view) }
-                Err(error) => { eprintln!("Could not restore tab: {error}"); continue; }
+                Ok(view) => {
+                    let _ = view.set_visible(false);
+                    Some(view)
+                }
+                Err(error) => {
+                    eprintln!("Could not restore tab: {error}");
+                    continue;
+                }
             }
         } else {
             None
@@ -136,7 +148,13 @@ pub fn run() -> wry::Result<()> {
                 title: if address == browser::SETTINGS_ADDRESS {
                     "Ayarlar"
                 } else if !internal {
-                    address.split("://").nth(1).unwrap_or(&address).split('/').next().unwrap_or(&address)
+                    address
+                        .split("://")
+                        .nth(1)
+                        .unwrap_or(&address)
+                        .split('/')
+                        .next()
+                        .unwrap_or(&address)
                 } else {
                     "Yeni Sekme"
                 }
@@ -172,7 +190,9 @@ pub fn run() -> wry::Result<()> {
         tabs[0].view = None;
     }
     for (index, tab) in tabs.iter_mut().enumerate() {
-        if index == active_tab || tab.view.is_none() { continue; }
+        if index == active_tab || tab.view.is_none() {
+            continue;
+        }
         if tab.sleep_when_inactive {
             schedule_tab_sleep(tab, &mut pending_sleeps);
         } else {
@@ -185,6 +205,7 @@ pub fn run() -> wry::Result<()> {
     let mut focus_active = false;
     let mut page_fullscreen: Option<usize> = None;
     let mut previous_fullscreen: Option<Fullscreen> = None;
+    let mut previous_maximized: Option<bool> = None;
     let mut focus_fullscreen_view = false;
     let mut fullscreen_controls: Option<WebView> = None;
     let mut controls_visible = false;
@@ -286,6 +307,9 @@ pub fn run() -> wry::Result<()> {
                         next_player_poll = None;
                         window.set_fullscreen(previous_fullscreen.take());
                         crate::window_frame::set_fullscreen_frame(&window, false);
+                        if let Some(maximized) = previous_maximized.take() {
+                            window.set_maximized(maximized);
+                        }
                         panel_layout = None;
                     } else if message == "action:settings" {
                         if let Some(panel) = fullscreen_controls.as_ref() { let _ = panel.set_visible(false); }
@@ -306,6 +330,10 @@ pub fn run() -> wry::Result<()> {
             Event::UserEvent(UserEvent::PageFullscreen { tab_id, enabled }) => {
                 if enabled && tabs[active_tab].id == tab_id && page_fullscreen.is_none() {
                     previous_fullscreen = window.fullscreen();
+                    previous_maximized = Some(window.is_maximized());
+                    if window.is_maximized() {
+                        window.set_maximized(false);
+                    }
                     page_fullscreen = Some(tab_id);
                     focus_fullscreen_view = true;
                     settings_panel = None;
@@ -315,8 +343,9 @@ pub fn run() -> wry::Result<()> {
                     window.set_fullscreen(Some(Fullscreen::Borderless(None)));
                     crate::window_frame::set_fullscreen_frame(&window, true);
                     let _ = toolbar.set_visible(false);
-                    let size = window.inner_size();
-                    let _ = tabs[active_tab].view().set_bounds(browser::focus_bounds(size.width, size.height));
+                    let _ = tabs[active_tab]
+                        .view()
+                        .set_bounds(browser::page_fullscreen_bounds(&window));
                     let _ = tabs[active_tab].view().set_visible(true);
                     let _ = tabs[active_tab].view().evaluate_script(include_str!("fullscreen_native.js"));
                     fullscreen_controls = None;
@@ -333,6 +362,9 @@ pub fn run() -> wry::Result<()> {
                     next_player_poll = None;
                     window.set_fullscreen(previous_fullscreen.take());
                     crate::window_frame::set_fullscreen_frame(&window, false);
+                    if let Some(maximized) = previous_maximized.take() {
+                        window.set_maximized(maximized);
+                    }
                     panel_layout = None;
                 }
             }
@@ -852,7 +884,9 @@ pub fn run() -> wry::Result<()> {
                 for (index, tab) in tabs.iter().enumerate() {
                     if tab.view.is_none() { continue; }
                     if index == active_tab {
-                        let bounds = if focus_active || page_fullscreen.is_some() {
+                        let bounds = if page_fullscreen.is_some() {
+                            browser::page_fullscreen_bounds(&window)
+                        } else if focus_active {
                             let size = window.inner_size();
                             browser::focus_bounds(size.width, size.height)
                         } else {
@@ -897,6 +931,9 @@ pub fn run() -> wry::Result<()> {
             next_player_poll = None;
             window.set_fullscreen(previous_fullscreen.take());
             crate::window_frame::set_fullscreen_frame(&window, false);
+            if let Some(maximized) = previous_maximized.take() {
+                window.set_maximized(maximized);
+            }
             panel_layout = None;
         }
         if focus_active && !is_web_address(&tabs[active_tab].address) {
@@ -911,7 +948,9 @@ pub fn run() -> wry::Result<()> {
             } else {
                 width
             };
-            let bounds = if immersive {
+            let bounds = if page_fullscreen.is_some() {
+                browser::page_fullscreen_bounds(&window)
+            } else if focus_active {
                 let size = window.inner_size();
                 browser::focus_bounds(size.width, size.height)
             } else {
@@ -1036,7 +1075,9 @@ fn update_toolbar(toolbar: &WebView, tabs: &[Tab], active_tab: usize) {
     let process_memory = tabs[active_tab]
         .process_memory_bytes
         .map_or_else(|| "null".to_owned(), |bytes| bytes.to_string());
-    let heap_limit = tabs[active_tab].heap_limit.map_or_else(|| "null".to_owned(), |v| v.to_string());
+    let heap_limit = tabs[active_tab]
+        .heap_limit
+        .map_or_else(|| "null".to_owned(), |v| v.to_string());
     let script = format!(
         "window.renderTabs([{names}], {active_tab}); window.setAddress('{address}'); window.setMemory({memory}, {process_memory}, {heap_limit});"
     );
@@ -1087,8 +1128,14 @@ fn ensure_tab_view(
     if tab.view.is_none() {
         let (width, height) = window_size(window);
         let Ok(view) = browser::create_page(
-            window, proxy.clone(), tab.id, &tab.address, browser::page_bounds(width, height),
-        ) else { return false; };
+            window,
+            proxy.clone(),
+            tab.id,
+            &tab.address,
+            browser::page_bounds(width, height),
+        ) else {
+            return false;
+        };
         tab.view = Some(view);
         tab.suspended = false;
     }
@@ -1101,7 +1148,9 @@ fn activate_tab(
     proxy: &tao::event_loop::EventLoopProxy<UserEvent>,
     pending_sleeps: &mut Vec<(usize, Instant)>,
 ) -> bool {
-    if !ensure_tab_view(tab, window, proxy) { return false; }
+    if !ensure_tab_view(tab, window, proxy) {
+        return false;
+    }
     let (width, height) = window_size(window);
     pending_sleeps.retain(|(tab_id, _)| *tab_id != tab.id);
     tab.sleep_pending = false;
@@ -1116,7 +1165,8 @@ fn activate_tab(
     let _ = tab.view().set_visible(true);
     let prefs = crate::state::preferences();
     let _ = tab.view().evaluate_script(&format!(
-        "window.__eliteSetNavigationOptions?.({},{});", prefs.focus_tunnel, prefs.gesture_navigation
+        "window.__eliteSetNavigationOptions?.({},{});",
+        prefs.focus_tunnel, prefs.gesture_navigation
     ));
     let _ = tab.view().evaluate_script("window.__eliteReportMemory?.()");
     true
@@ -1136,18 +1186,30 @@ fn update_navigation_options(tabs: &[Tab], prefs: crate::state::Preferences) {
 }
 
 fn navigation_options_script(prefs: crate::state::Preferences) -> String {
-    format!("window.__eliteSetNavigationOptions?.({},{});", prefs.focus_tunnel, prefs.gesture_navigation)
+    format!(
+        "window.__eliteSetNavigationOptions?.({},{});",
+        prefs.focus_tunnel, prefs.gesture_navigation
+    )
 }
 
 fn sync_shortcuts(tab: &Tab) {
     let encoded = crate::shortcuts::base64(crate::shortcuts::load().as_bytes());
-    let _ = tab.view().evaluate_script(&format!("window.setShortcuts?.('{encoded}')"));
+    let _ = tab
+        .view()
+        .evaluate_script(&format!("window.setShortcuts?.('{encoded}')"));
 }
 
 fn resource_panel_script(sample: &crate::resources::Sample, tab: &Tab) -> String {
-    let used = tab.memory_bytes.map_or_else(|| "null".to_owned(), |v| v.to_string());
-    let limit = tab.heap_limit.map_or_else(|| "null".to_owned(), |v| v.to_string());
-    format!("{};window.setActiveMemory?.({used},{limit});", sample.script())
+    let used = tab
+        .memory_bytes
+        .map_or_else(|| "null".to_owned(), |v| v.to_string());
+    let limit = tab
+        .heap_limit
+        .map_or_else(|| "null".to_owned(), |v| v.to_string());
+    format!(
+        "{};window.setActiveMemory?.({used},{limit});",
+        sample.script()
+    )
 }
 
 fn js_string(value: &str) -> String {

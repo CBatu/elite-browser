@@ -10,14 +10,24 @@ pub struct Preferences {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TabMode { Fit, Scroll }
+pub enum TabMode {
+    Fit,
+    Scroll,
+}
 
 impl TabMode {
     pub fn code(self) -> &'static str {
-        match self { Self::Fit => "fit", Self::Scroll => "scroll" }
+        match self {
+            Self::Fit => "fit",
+            Self::Scroll => "scroll",
+        }
     }
     pub fn parse(value: &str) -> Option<Self> {
-        match value { "fit" => Some(Self::Fit), "scroll" => Some(Self::Scroll), _ => None }
+        match value {
+            "fit" => Some(Self::Fit),
+            "scroll" => Some(Self::Scroll),
+            _ => None,
+        }
     }
 }
 
@@ -88,7 +98,10 @@ pub fn preferences() -> Preferences {
             .next()
             .and_then(Language::parse)
             .unwrap_or(Language::Tr),
-        tab_mode: lines.next().and_then(TabMode::parse).unwrap_or(TabMode::Fit),
+        tab_mode: lines
+            .next()
+            .and_then(TabMode::parse)
+            .unwrap_or(TabMode::Fit),
         focus_tunnel: lines.next() == Some("1"),
         gesture_navigation: lines.next() == Some("1"),
     }
@@ -97,7 +110,14 @@ pub fn preferences() -> Preferences {
 pub fn save_preferences(p: Preferences) -> std::io::Result<()> {
     write(
         "preferences.txt",
-        &format!("{}\n{}\n{}\n{}\n{}", u8::from(p.show_add), p.language.code(), p.tab_mode.code(), u8::from(p.focus_tunnel), u8::from(p.gesture_navigation)),
+        &format!(
+            "{}\n{}\n{}\n{}\n{}",
+            u8::from(p.show_add),
+            p.language.code(),
+            p.tab_mode.code(),
+            u8::from(p.focus_tunnel),
+            u8::from(p.gesture_navigation)
+        ),
     )
 }
 

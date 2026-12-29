@@ -1,8 +1,8 @@
 mod app;
 mod browser;
+mod resources;
 mod shortcuts;
 mod state;
-mod resources;
 mod window_frame;
 
 fn main() -> wry::Result<()> {
