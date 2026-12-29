@@ -16,6 +16,14 @@ Dağıtım derlemesi için:
 cargo build --release
 ```
 
+Kurulum dosyasını üretmek için:
+
+```powershell
+cargo setup
+```
+
+Inno Setup Compiler bulunmuyorsa komut, resmi Inno Setup 7.1.1 paketini indirir, yayıncının SHA-256 değeriyle doğrular ve derleyiciyi `tools\inno-setup` altına açar. Kurulum dosyası `dist\EliteBrowserSetup.exe` konumunda oluşur. Uygulamayı kullanıcı profiline kurar ve Başlat menüsü kısayolu ekler; masaüstü kısayolu isteğe bağlıdır. Uygulama Microsoft Edge WebView2 Runtime gerektirir.
+
 ## Özellikler
 
 - Google başlangıç sayfası

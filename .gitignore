@@ -1,1 +1,4 @@
 /target
+/dist
+/tools/inno-setup
+/installer/cargo-setup/target

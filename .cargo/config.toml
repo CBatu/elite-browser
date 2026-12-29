@@ -1,0 +1,2 @@
+[alias]
+setup = "run --release --manifest-path installer/cargo-setup/Cargo.toml"
