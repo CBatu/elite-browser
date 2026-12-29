@@ -56,9 +56,7 @@ pub fn set_fullscreen_frame(window: &Window, fullscreen: bool) {
             } else if let Ok(mut saved) = PRE_FULLSCREEN_EX_STYLE.lock()
                 && let Some(style) = saved.take()
             {
-                SetWindowLongPtrW(hwnd
-                
-                , GWL_EXSTYLE, style);
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
                 let _ = SetWindowPos(
                     hwnd,
                     None,
@@ -87,5 +85,3 @@ pub fn set_fullscreen_frame(window: &Window, fullscreen: bool) {
     #[cfg(not(target_os = "windows"))]
     let _ = (window, fullscreen);
 }
-
-

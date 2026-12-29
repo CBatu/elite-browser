@@ -1,0 +1,110 @@
+[
+  {
+    "Seconds": 1.1,
+    "Processes": 9,
+    "RootWorkingMB": 22.8,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 526.8,
+    "TreePrivateMB": 239.6,
+    "CpuPercent": null
+  },
+  {
+    "Seconds": 2.15,
+    "Processes": 9,
+    "RootWorkingMB": 22.8,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 512.0,
+    "TreePrivateMB": 223.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 3.19,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 514.9,
+    "TreePrivateMB": 220.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 4.2,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 514.5,
+    "TreePrivateMB": 219.6,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 5.22,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 514.5,
+    "TreePrivateMB": 219.6,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 6.23,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 523.6,
+    "TreePrivateMB": 228.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 7.25,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 523.1,
+    "TreePrivateMB": 228.0,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 8.27,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 523.1,
+    "TreePrivateMB": 228.0,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 9.3,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 523.0,
+    "TreePrivateMB": 227.8,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 10.31,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 522.8,
+    "TreePrivateMB": 227.5,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 11.32,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 521.4,
+    "TreePrivateMB": 225.9,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 12.33,
+    "Processes": 9,
+    "RootWorkingMB": 22.9,
+    "RootPrivateMB": 3.8,
+    "TreeWorkingMB": 521.3,
+    "TreePrivateMB": 225.9,
+    "CpuPercent": 0.0
+  }
+]

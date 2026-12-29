@@ -43,6 +43,10 @@ fn localized_html(template: &str) -> String {
 
 #[derive(Debug)]
 pub enum UserEvent {
+    PageDiscardEligibility(usize, bool),
+    InternalTabInteracted(usize),
+    #[cfg(feature = "benchmark")]
+    BenchmarkMark(String, std::time::Instant),
     PageFullscreen {
         tab_id: usize,
         enabled: bool,
@@ -147,7 +151,7 @@ pub fn resource_panel_bounds(width: u32) -> Rect {
     Rect {
         position: LogicalPosition::new(width.saturating_sub(panel_width + 8), TOOLBAR_HEIGHT)
             .into(),
-        size: LogicalSize::new(panel_width, 166).into(),
+        size: LogicalSize::new(panel_width, 220).into(),
     }
 }
 
@@ -211,26 +215,6 @@ pub fn fullscreen_controls_bounds(window: &Window) -> Rect {
         position: PhysicalPosition::new(0, size.height.saturating_sub(height) as i32).into(),
         size: PhysicalSize::new(size.width.max(1), height).into(),
     }
-}
-
-pub fn create_fullscreen_controls(
-    window: &Window,
-    proxy: EventLoopProxy<UserEvent>,
-    language: crate::state::Language,
-) -> wry::Result<WebView> {
-    let html = localized_html(include_str!("fullscreen_controls.html"))
-        .replace("__PLAYER_LANG__", language.code());
-    let panel = WebViewBuilder::new()
-        .with_bounds(fullscreen_controls_bounds(window))
-        .with_focused(false)
-        .with_background_color((16, 16, 16, 255))
-        .with_html(html)
-        .with_ipc_handler(move |request| {
-            let _ = proxy.send_event(UserEvent::FullscreenControl(request.body().to_owned()));
-        })
-        .build_as_child(window)?;
-    raise_fullscreen_controls(&panel);
-    Ok(panel)
 }
 
 pub fn raise_fullscreen_controls(panel: &WebView) {
@@ -476,12 +460,14 @@ pub fn create_page(
                 ),
         )
     } else if is_new_tab {
-        let background = crate::shortcuts::base64(include_bytes!("../assets/bg1.jpeg"));
+        static BACKGROUND: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let background = BACKGROUND
+            .get_or_init(|| crate::shortcuts::base64(include_bytes!("../assets/bg1.jpeg")));
         let shortcuts = crate::shortcuts::base64(crate::shortcuts::load().as_bytes());
         page.with_html(
             localized_html(include_str!("newtab.html"))
                 .replace("__ELITE_TOKEN__", &shortcut_token)
-                .replace("__BACKGROUND__", &background)
+                .replace("__BACKGROUND__", background)
                 .replace(
                     "__SHOW_ADD__",
                     if crate::state::preferences().show_add {
@@ -501,6 +487,17 @@ pub fn create_page(
             let Some(action) = request.body().strip_prefix(&format!("{shortcut_token}|")) else {
                 return;
             };
+            if let Some(value) = action.strip_prefix("discard:") {
+                if value == "0" || value == "1" {
+                    let _ = shortcut_proxy
+                        .send_event(UserEvent::PageDiscardEligibility(tab_id, value == "1"));
+                }
+                return;
+            }
+            if action == "internal-interaction" && is_new_tab {
+                let _ = shortcut_proxy.send_event(UserEvent::InternalTabInteracted(tab_id));
+                return;
+            }
             if let Some(value) = action.strip_prefix("save-shortcuts:") {
                 if is_new_tab {
                     let _ =
@@ -680,6 +677,43 @@ fn shortcut_script(token: &str) -> String {
     if (Number.isFinite(bytes) && window.ipc) window.ipc.postMessage(token + '|memory:' + Math.round(bytes) + ':' + (Number.isFinite(limit) ? Math.round(limit) : ''));
   }};
   window.__eliteReportMemory = reportMemory;
+  let discardReported = false, interacted = false, mediaObserver = null;
+  const reportDiscard = eligible => {{
+    if (window.ipc) window.ipc.postMessage(token + '|discard:' + (eligible ? '1' : '0'));
+  }};
+  const protectPage = event => {{
+    if (!event.isTrusted && event.type !== 'play') return;
+    interacted = true;
+    for (const type of protectionEvents) window.removeEventListener(type, protectPage, true);
+    if (discardReported) {{
+      reportDiscard(false); discardReported = false;
+      mediaObserver?.disconnect(); mediaObserver = null;
+    }}
+  }};
+  const protectionEvents = ['pointerdown', 'keydown', 'wheel', 'input', 'play'];
+  for (const type of protectionEvents)
+    window.addEventListener(type, protectPage, {{ capture: true, passive: true }});
+  const initializeDiscardTracking = () => {{
+    if (!/^https?:$/.test(location.protocol)) return;
+    const protectedSelector = 'video, audio, iframe, object, embed, [contenteditable=true]';
+    const eligible = !interacted && !document.querySelector(protectedSelector);
+    reportDiscard(eligible);
+    discardReported = eligible;
+    if (!eligible) for (const type of protectionEvents) window.removeEventListener(type, protectPage, true);
+    if (eligible) {{
+      mediaObserver = new MutationObserver(records => {{
+        for (const record of records) for (const node of record.addedNodes) {{
+          if (node.nodeType === 1 && (node.matches(protectedSelector) || node.querySelector(protectedSelector))) {{
+            protectPage({{ isTrusted: true, type: 'content' }}); return;
+          }}
+        }}
+      }});
+      mediaObserver.observe(document.documentElement, {{ childList: true, subtree: true }});
+    }}
+  }};
+  if (document.readyState === 'loading')
+    window.addEventListener('DOMContentLoaded', initializeDiscardTracking, {{ once: true }});
+  else initializeDiscardTracking();
   setTimeout(reportMemory, 700);
   let lastLocation = '';
   let lastIcon = '';
@@ -700,7 +734,16 @@ fn shortcut_script(token: &str) -> String {
     reportIcon();
   }};
   if (window.navigation) window.navigation.addEventListener('currententrychange', reportLocation);
-  else setInterval(reportLocation, 1500);
+  else {{
+    for (const method of ['pushState', 'replaceState']) {{
+      const original = history[method];
+      history[method] = function(...args) {{
+        const result = original.apply(this, args);
+        reportLocation();
+        return result;
+      }};
+    }}
+  }}
   window.addEventListener('popstate', reportLocation);
   window.addEventListener('hashchange', reportLocation);
   window.addEventListener('DOMContentLoaded', reportLocation);

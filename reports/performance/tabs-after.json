@@ -1,0 +1,677 @@
+[
+  {
+    "Seconds": 5.09,
+    "Processes": 9,
+    "RootWorkingMB": 23.7,
+    "RootPrivateMB": 4.3,
+    "TreeWorkingMB": 508.0,
+    "TreePrivateMB": 211.7,
+    "CpuPercent": null
+  },
+  {
+    "Seconds": 10.11,
+    "Processes": 18,
+    "RootWorkingMB": 24.3,
+    "RootPrivateMB": 4.7,
+    "TreeWorkingMB": 1042.0,
+    "TreePrivateMB": 417.2,
+    "CpuPercent": 0.99
+  },
+  {
+    "Seconds": 15.14,
+    "Processes": 28,
+    "RootWorkingMB": 25.1,
+    "RootPrivateMB": 5.1,
+    "TreeWorkingMB": 1642.1,
+    "TreePrivateMB": 655.8,
+    "CpuPercent": 1.0
+  },
+  {
+    "Seconds": 20.17,
+    "Processes": 38,
+    "RootWorkingMB": 25.8,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2242.3,
+    "TreePrivateMB": 896.9,
+    "CpuPercent": 0.99
+  },
+  {
+    "Seconds": 25.21,
+    "Processes": 38,
+    "RootWorkingMB": 25.8,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2246.5,
+    "TreePrivateMB": 899.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 30.24,
+    "Processes": 38,
+    "RootWorkingMB": 25.7,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2257.6,
+    "TreePrivateMB": 901.8,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 35.27,
+    "Processes": 38,
+    "RootWorkingMB": 25.7,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2253.2,
+    "TreePrivateMB": 893.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 40.3,
+    "Processes": 38,
+    "RootWorkingMB": 25.7,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2281.4,
+    "TreePrivateMB": 909.4,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 45.33,
+    "Processes": 38,
+    "RootWorkingMB": 25.7,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2295.2,
+    "TreePrivateMB": 908.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 50.37,
+    "Processes": 38,
+    "RootWorkingMB": 25.7,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2324.0,
+    "TreePrivateMB": 924.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 55.4,
+    "Processes": 38,
+    "RootWorkingMB": 25.8,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2342.4,
+    "TreePrivateMB": 944.8,
+    "CpuPercent": 0.99
+  },
+  {
+    "Seconds": 60.43,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2336.9,
+    "TreePrivateMB": 954.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 65.46,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2320.6,
+    "TreePrivateMB": 937.5,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 70.48,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2321.0,
+    "TreePrivateMB": 935.2,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 75.51,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2334.6,
+    "TreePrivateMB": 946.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 80.55,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2335.1,
+    "TreePrivateMB": 942.0,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 85.58,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2343.2,
+    "TreePrivateMB": 949.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 90.62,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2330.0,
+    "TreePrivateMB": 941.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 95.66,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2338.3,
+    "TreePrivateMB": 949.9,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 100.71,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2338.5,
+    "TreePrivateMB": 949.8,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 105.74,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2338.2,
+    "TreePrivateMB": 949.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 110.77,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2333.8,
+    "TreePrivateMB": 945.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 115.79,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2334.1,
+    "TreePrivateMB": 944.9,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 120.82,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2335.4,
+    "TreePrivateMB": 945.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 125.87,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2335.4,
+    "TreePrivateMB": 945.4,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 130.91,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.5,
+    "TreePrivateMB": 948.6,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 135.93,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.2,
+    "TreePrivateMB": 947.9,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 140.97,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.2,
+    "TreePrivateMB": 947.6,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 146.0,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.1,
+    "TreePrivateMB": 947.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 151.03,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.1,
+    "TreePrivateMB": 947.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 156.06,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.3,
+    "TreePrivateMB": 946.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 161.1,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.6,
+    "TreePrivateMB": 947.0,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 166.13,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.4,
+    "TreePrivateMB": 946.4,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 171.16,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.5,
+    "TreePrivateMB": 947.8,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 176.19,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.5,
+    "TreePrivateMB": 947.8,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 181.22,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.9,
+    "TreePrivateMB": 947.9,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 186.25,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2339.7,
+    "TreePrivateMB": 947.6,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 191.29,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2344.4,
+    "TreePrivateMB": 949.6,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 196.33,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2344.7,
+    "TreePrivateMB": 948.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 201.36,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2344.9,
+    "TreePrivateMB": 948.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 206.4,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2344.8,
+    "TreePrivateMB": 949.2,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 211.44,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2344.9,
+    "TreePrivateMB": 948.6,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 216.47,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2345.1,
+    "TreePrivateMB": 948.6,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 221.5,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2345.8,
+    "TreePrivateMB": 949.0,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 226.53,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2345.5,
+    "TreePrivateMB": 948.2,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 231.57,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2345.4,
+    "TreePrivateMB": 948.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 236.6,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2345.4,
+    "TreePrivateMB": 948.0,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 241.64,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2345.7,
+    "TreePrivateMB": 947.4,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 246.67,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2363.3,
+    "TreePrivateMB": 964.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 251.71,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2362.4,
+    "TreePrivateMB": 962.5,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 256.75,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2362.3,
+    "TreePrivateMB": 962.4,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 261.78,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2358.1,
+    "TreePrivateMB": 958.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 266.81,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2358.0,
+    "TreePrivateMB": 958.4,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 271.83,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2354.3,
+    "TreePrivateMB": 954.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 276.86,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2362.7,
+    "TreePrivateMB": 962.2,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 281.89,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2363.1,
+    "TreePrivateMB": 962.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 286.92,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2363.0,
+    "TreePrivateMB": 961.9,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 291.96,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2364.6,
+    "TreePrivateMB": 963.7,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 296.99,
+    "Processes": 37,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.5,
+    "TreeWorkingMB": 2358.0,
+    "TreePrivateMB": 956.5,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 302.03,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2360.2,
+    "TreePrivateMB": 957.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 307.06,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2359.9,
+    "TreePrivateMB": 956.9,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 312.1,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2361.1,
+    "TreePrivateMB": 957.4,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 317.13,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2364.4,
+    "TreePrivateMB": 958.8,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 322.16,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2360.8,
+    "TreePrivateMB": 959.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 327.2,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2360.6,
+    "TreePrivateMB": 959.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 332.23,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2360.6,
+    "TreePrivateMB": 959.3,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 337.27,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2360.3,
+    "TreePrivateMB": 959.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 342.3,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2360.7,
+    "TreePrivateMB": 959.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 347.34,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2360.4,
+    "TreePrivateMB": 959.1,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 352.37,
+    "Processes": 37,
+    "RootWorkingMB": 26.1,
+    "RootPrivateMB": 6.6,
+    "TreeWorkingMB": 2360.2,
+    "TreePrivateMB": 959.0,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 357.42,
+    "Processes": 9,
+    "RootWorkingMB": 25.7,
+    "RootPrivateMB": 6.3,
+    "TreeWorkingMB": 651.8,
+    "TreePrivateMB": 334.5,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 362.42,
+    "Processes": 9,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.3,
+    "TreeWorkingMB": 617.8,
+    "TreePrivateMB": 300.5,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 367.43,
+    "Processes": 9,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.3,
+    "TreeWorkingMB": 615.8,
+    "TreePrivateMB": 298.5,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 372.44,
+    "Processes": 9,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.3,
+    "TreeWorkingMB": 615.6,
+    "TreePrivateMB": 298.5,
+    "CpuPercent": 0.0
+  },
+  {
+    "Seconds": 377.45,
+    "Processes": 9,
+    "RootWorkingMB": 25.9,
+    "RootPrivateMB": 6.3,
+    "TreeWorkingMB": 619.2,
+    "TreePrivateMB": 302.2,
+    "CpuPercent": 0.0
+  }
+]

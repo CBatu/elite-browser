@@ -17,6 +17,9 @@ struct Tab {
     awaiting_location: bool,
     icon: String,
     sleep_when_inactive: bool,
+    internal_interacted: bool,
+    discard_eligible: bool,
+    recreated_history: bool,
     sleep_pending: bool,
     suspended: bool,
     created_at: Instant,
@@ -70,6 +73,9 @@ pub fn run() -> wry::Result<()> {
         .count();
     saved_active = saved_active.saturating_sub(removed_settings);
     saved_addresses.retain(|(address, _)| address != browser::SETTINGS_ADDRESS);
+    if saved_active > saved_addresses.len() {
+        saved_active = 0;
+    }
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let window = WindowBuilder::new()
@@ -84,14 +90,19 @@ pub fn run() -> wry::Result<()> {
     let toolbar = browser::create_toolbar(&window, proxy.clone(), browser::toolbar_bounds(width))?;
     let initial_address = browser::NEW_TAB_ADDRESS.to_owned();
     let initial_created_at = Instant::now();
-    let initial_view = browser::create_page(
-        &window,
-        proxy.clone(),
-        0,
-        &initial_address,
-        browser::page_bounds(width, height),
-    )?;
-    let _ = initial_view.set_visible(true);
+    let initial_view = if saved_active == 0 {
+        let view = browser::create_page(
+            &window,
+            proxy.clone(),
+            0,
+            &initial_address,
+            browser::page_bounds(width, height),
+        )?;
+        let _ = view.set_visible(true);
+        Some(view)
+    } else {
+        None
+    };
     eprintln!(
         "[perf] tab=0 webview-created={:.1}ms",
         initial_created_at.elapsed().as_secs_f64() * 1000.0
@@ -105,6 +116,9 @@ pub fn run() -> wry::Result<()> {
         awaiting_location: false,
         icon: String::new(),
         sleep_when_inactive: true,
+        internal_interacted: false,
+        discard_eligible: false,
+        recreated_history: false,
         sleep_pending: false,
         suspended: false,
         created_at: initial_created_at,
@@ -113,7 +127,7 @@ pub fn run() -> wry::Result<()> {
         heap_limit: None,
         process_memory_bytes: None,
         process_memory_requested_at: None,
-        view: Some(initial_view),
+        view: initial_view,
     }];
     let mut active_tab = 0usize;
     let mut next_tab_id = 1usize;
@@ -169,6 +183,9 @@ pub fn run() -> wry::Result<()> {
                 awaiting_location: !internal,
                 icon: String::new(),
                 sleep_when_inactive: !awake,
+                internal_interacted: false,
+                discard_eligible: false,
+                recreated_history: false,
                 sleep_pending: false,
                 suspended: false,
                 created_at: Instant::now(),
@@ -182,9 +199,26 @@ pub fn run() -> wry::Result<()> {
         }
     }
     if saved_active < tabs.len() && saved_active != 0 {
-        let _ = tabs[0].view().set_visible(false);
-        active_tab = saved_active;
-        activate_tab(&mut tabs[active_tab], &window, &proxy, &mut pending_sleeps);
+        if let Some(view) = tabs[0].view.as_ref() {
+            let _ = view.set_visible(false);
+        }
+        if activate_tab(
+            &mut tabs[saved_active],
+            &window,
+            &proxy,
+            &mut pending_sleeps,
+        ) {
+            active_tab = saved_active;
+        } else {
+            tabs[0].view = Some(browser::create_page(
+                &window,
+                proxy.clone(),
+                0,
+                browser::NEW_TAB_ADDRESS,
+                browser::page_bounds(width, height),
+            )?);
+            let _ = tabs[0].view().set_visible(true);
+        }
     }
     if active_tab != 0 {
         tabs[0].view = None;
@@ -214,14 +248,23 @@ pub fn run() -> wry::Result<()> {
     let mut next_player_poll: Option<Instant> = None;
     let resource_sender = crate::resources::start(proxy.clone());
     let mut next_resource_sample = Instant::now();
+    let mut next_memory_report = Instant::now();
     let mut resource_details = false;
     let mut resource_panel: Option<WebView> = None;
     let mut last_resource_sample = crate::resources::Sample::default();
     update_toolbar(&toolbar, &tabs, active_tab);
+    #[cfg(feature = "benchmark")]
+    crate::benchmark::start(proxy.clone());
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
 
+        let session_may_have_changed = last_session.is_none() || matches!(&event,
+            Event::UserEvent(UserEvent::NewTab(_) | UserEvent::CloseTab(_) |
+                UserEvent::ToggleKeepAwake(_) | UserEvent::SwitchTab(_) |
+                UserEvent::SwitchRelative(_) | UserEvent::SwitchLastTab |
+                UserEvent::Navigate(_) | UserEvent::Back | UserEvent::Forward |
+                UserEvent::NavigationStarted { .. } | UserEvent::AddressChanged { .. }));
         let now = Instant::now();
         if controls_until.is_some_and(|deadline| now >= deadline) {
             if let Some(panel) = fullscreen_controls.as_ref() { let _ = panel.set_visible(false); }
@@ -251,7 +294,10 @@ pub fn run() -> wry::Result<()> {
             } else {
                 next_resource_sample = now + Duration::from_secs(5);
             }
-            let _ = tabs[active_tab].view().evaluate_script("window.__eliteReportMemory?.()");
+            if resource_details || now >= next_memory_report {
+                let _ = tabs[active_tab].view().evaluate_script("window.__eliteReportMemory?.()");
+                next_memory_report = now + Duration::from_secs(15);
+            }
         }
         let mut due_tab_ids = Vec::new();
         pending_sleeps.retain(|(tab_id, deadline)| {
@@ -262,24 +308,59 @@ pub fn run() -> wry::Result<()> {
                 true
             }
         });
-        let mut did_suspend_tab = false;
+        let mut did_discard_tab = false;
         for tab_id in due_tab_ids {
             if let Some(index) = tabs.iter().position(|tab| tab.id == tab_id)
                 && index != active_tab
                 && tabs[index].sleep_when_inactive
-                && tabs[index].sleep_pending
+                && tabs[index].suspended
+                && tabs[index].discard_eligible
+                && tabs[index].view.is_some()
             {
-                browser::suspend_page(&tabs[index].view());
+                tabs[index].view = None;
+                #[cfg(feature = "benchmark")]
+                crate::benchmark::record(&format!("discarded-tab-{tab_id}"), Instant::now());
+                tabs[index].recreated_history = true;
+                tabs[index].discard_eligible = false;
                 tabs[index].sleep_pending = false;
-                tabs[index].suspended = true;
-                did_suspend_tab = true;
+                did_discard_tab = true;
             }
         }
-        if did_suspend_tab {
+        if did_discard_tab {
             update_toolbar(&toolbar, &tabs, active_tab);
         }
 
         match event {
+            #[cfg(feature = "benchmark")]
+            Event::UserEvent(UserEvent::BenchmarkMark(name, sent)) => {
+                if name == "restore-back-forward" {
+                    let tab = &tabs[active_tab];
+                    let ok = tab.recreated_history && tab.history_index > 0 && is_web_address(&tab.address);
+                    crate::benchmark::record(if ok { "restore-history-ok" } else { "restore-history-failed" }, Instant::now());
+                }
+                crate::benchmark::record(&name, sent);
+            }
+            Event::UserEvent(UserEvent::InternalTabInteracted(id)) => {
+                if let Some(tab) = tabs.iter_mut().find(|tab| tab.id == id) {
+                    tab.internal_interacted = true;
+                }
+            }
+            Event::UserEvent(UserEvent::PageDiscardEligibility(id, eligible)) => {
+                #[cfg(feature = "benchmark")]
+                if eligible {
+                    crate::benchmark::record(&format!("loaded-tab-{id}"), Instant::now());
+                }
+                let active_id = tabs[active_tab].id;
+                if let Some(tab) = tabs.iter_mut().find(|tab| tab.id == id) {
+                    tab.discard_eligible = eligible;
+                    if !eligible {
+                        pending_sleeps.retain(|(tab_id, _)| *tab_id != id);
+                    } else if tab.suspended && tab.sleep_when_inactive && tab.view.is_some() && tab.id != active_id {
+                        pending_sleeps.retain(|(tab_id, _)| *tab_id != id);
+                        pending_sleeps.push((id, Instant::now() + discard_delay()));
+                    }
+                }
+            }
             Event::UserEvent(UserEvent::FullscreenActivity) => {
                 if fullscreen_controls.is_some() && page_fullscreen.is_some()
                     && controls_suppressed.is_none_or(|deadline| Instant::now() >= deadline) {
@@ -408,11 +489,13 @@ pub fn run() -> wry::Result<()> {
                 }
             }
             Event::UserEvent(UserEvent::ResourceUpdate(sample)) => {
-                let _ = toolbar.evaluate_script(&sample.script());
-                if let Some(panel) = resource_panel.as_ref() {
-                    let _ = panel.evaluate_script(&resource_panel_script(&sample, &tabs[active_tab]));
+                if sample != last_resource_sample {
+                    let _ = toolbar.evaluate_script(&sample.script());
+                    if let Some(panel) = resource_panel.as_ref() {
+                        let _ = panel.evaluate_script(&resource_panel_script(&sample, &tabs[active_tab]));
+                    }
+                    last_resource_sample = sample;
                 }
-                last_resource_sample = sample;
             }
             Event::UserEvent(UserEvent::ShortcutsChanged(value)) => {
                 if let Err(error) = crate::shortcuts::save(&value) {
@@ -544,6 +627,7 @@ pub fn run() -> wry::Result<()> {
                     return;
                 }
                 tabs[active_tab].icon.clear();
+                tabs[active_tab].discard_eligible = false;
                 tabs[active_tab].record_address(&address);
                 tabs[active_tab].awaiting_location = true;
                 tabs[active_tab].address = address.clone();
@@ -630,6 +714,9 @@ pub fn run() -> wry::Result<()> {
                         awaiting_location: address != browser::NEW_TAB_ADDRESS,
                         icon: String::new(),
                         sleep_when_inactive: true,
+                        internal_interacted: false,
+                        discard_eligible: false,
+                        recreated_history: false,
                         sleep_pending: false,
                         suspended: false,
                         created_at,
@@ -662,6 +749,7 @@ pub fn run() -> wry::Result<()> {
             Event::UserEvent(UserEvent::MemoryUpdate { tab_id, bytes, limit }) => {
                 let active_id = tabs[active_tab].id;
                 if let Some(tab) = tabs.iter_mut().find(|tab| tab.id == tab_id) {
+                    let changed = tab.memory_bytes != Some(bytes) || tab.heap_limit != limit;
                     tab.memory_bytes = Some(bytes);
                     tab.heap_limit = limit;
                     if active_id == tab_id {
@@ -676,6 +764,7 @@ pub fn run() -> wry::Result<()> {
                                 proxy.clone(),
                             );
                         }
+                        if !changed { return; }
                         let process_bytes = tab
                             .process_memory_bytes
                             .map_or_else(|| "null".to_owned(), |value| value.to_string());
@@ -689,6 +778,7 @@ pub fn run() -> wry::Result<()> {
             Event::UserEvent(UserEvent::ProcessMemoryUpdate { tab_id, bytes }) => {
                 let active_id = tabs[active_tab].id;
                 if let Some(tab) = tabs.iter_mut().find(|tab| tab.id == tab_id) {
+                    if tab.process_memory_bytes == Some(bytes) { return; }
                     tab.process_memory_bytes = Some(bytes);
                     if active_id == tab_id {
                         let page_bytes = tab
@@ -797,6 +887,7 @@ pub fn run() -> wry::Result<()> {
             Event::UserEvent(UserEvent::NavigationStarted { tab_id, address }) => {
                 if let Some(tab) = tabs.iter_mut().find(|tab| tab.id == tab_id) {
                     if tab.id == 0 || tab.address == address { return; }
+                    tab.discard_eligible = false;
                     if !tab.awaiting_location {
                         tab.record_address(&address);
                     }
@@ -971,6 +1062,7 @@ pub fn run() -> wry::Result<()> {
                 }
             }
         }
+        if session_may_have_changed {
         let session = (
             active_tab,
             tabs.iter()
@@ -983,6 +1075,7 @@ pub fn run() -> wry::Result<()> {
                 Ok(()) => last_session = Some(session),
                 Err(error) => eprintln!("Could not save session: {error}"),
             }
+        }
         }
         if !matches!(*control_flow, ControlFlow::Exit) {
             let deadline = pending_sleeps
@@ -1026,6 +1119,7 @@ fn move_in_history(
             return;
         };
         tab.view = Some(view);
+        tab.recreated_history = true;
         let _ = tab.view().set_visible(true);
         tab.title = if address == browser::SETTINGS_ADDRESS {
             "Ayarlar"
@@ -1033,7 +1127,10 @@ fn move_in_history(
             "Yeni Sekme"
         }
         .to_owned();
-    } else if !tab.address.starts_with("elite://") && tab.address != "about:blank" {
+    } else if !tab.recreated_history
+        && !tab.address.starts_with("elite://")
+        && tab.address != "about:blank"
+    {
         browser::run_page_action(&tab.view(), if direction < 0 { "back" } else { "forward" });
     } else if tab.view().load_url(&address).is_err() {
         return;
@@ -1090,7 +1187,7 @@ fn deactivate_tab(
     height: u32,
     pending_sleeps: &mut Vec<(usize, Instant)>,
 ) {
-    if tab.id == 0 {
+    if tab.id == 0 && !tab.internal_interacted {
         pending_sleeps.retain(|(tab_id, _)| *tab_id != tab.id);
         tab.view = None;
         tab.suspended = false;
@@ -1104,13 +1201,43 @@ fn deactivate_tab(
     }
 }
 
+fn can_discard_new_tab(address: &str, history_len: usize, keep_awake: bool) -> bool {
+    address == browser::NEW_TAB_ADDRESS && history_len == 1 && !keep_awake
+}
+
 fn schedule_tab_sleep(tab: &mut Tab, pending_sleeps: &mut Vec<(usize, Instant)>) {
     pending_sleeps.retain(|(tab_id, _)| *tab_id != tab.id);
+    // A pristine internal new-tab page has no external state to preserve.
+    if !tab.internal_interacted
+        && can_discard_new_tab(&tab.address, tab.history.len(), !tab.sleep_when_inactive)
+    {
+        tab.view = None;
+        tab.sleep_pending = false;
+        tab.suspended = true;
+        return;
+    }
     if let Some(view) = tab.view.as_ref() {
         browser::suspend_page(view);
     }
     tab.sleep_pending = false;
     tab.suspended = true;
+    if tab.discard_eligible && tab.sleep_when_inactive && tab.view.is_some() {
+        pending_sleeps.push((tab.id, Instant::now() + discard_delay()));
+    }
+}
+
+fn discard_delay() -> Duration {
+    #[cfg(feature = "benchmark")]
+    if std::env::var_os("ELITE_BENCHMARK_LOG").is_some() {
+        if let Some(seconds) = std::env::var("ELITE_BENCHMARK_DISCARD_SECONDS")
+            .ok()
+            .and_then(|value| value.parse::<u64>().ok())
+            .filter(|n| (1..=300).contains(n))
+        {
+            return Duration::from_secs(seconds);
+        }
+    }
+    Duration::from_secs(300)
 }
 
 fn keep_awake_offscreen(tab: &Tab, width: u32, height: u32) {
@@ -1126,6 +1253,10 @@ fn ensure_tab_view(
     proxy: &tao::event_loop::EventLoopProxy<UserEvent>,
 ) -> bool {
     if tab.view.is_none() {
+        #[cfg(feature = "benchmark")]
+        if tab.recreated_history {
+            crate::benchmark::record(&format!("recreating-tab-{}", tab.id), Instant::now());
+        }
         let (width, height) = window_size(window);
         let Ok(view) = browser::create_page(
             window,
@@ -1220,4 +1351,50 @@ fn js_string(value: &str) -> String {
         .replace('\r', "\\r")
         .replace('\u{2028}', "\\u2028")
         .replace('\u{2029}', "\\u2029")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_pristine_sleepable_internal_tabs_are_discarded() {
+        assert!(can_discard_new_tab(browser::NEW_TAB_ADDRESS, 1, false));
+        assert!(!can_discard_new_tab(browser::NEW_TAB_ADDRESS, 1, true));
+        assert!(!can_discard_new_tab(browser::NEW_TAB_ADDRESS, 2, false));
+        assert!(!can_discard_new_tab("https://example.com", 1, false));
+    }
+
+    #[test]
+    fn history_reuses_entries_and_truncates_forward_history() {
+        let mut tab = Tab {
+            id: 1,
+            title: String::new(),
+            address: "b".into(),
+            history: vec!["a".into(), "b".into(), "c".into()],
+            history_index: 1,
+            awaiting_location: false,
+            icon: String::new(),
+            sleep_when_inactive: true,
+            internal_interacted: false,
+            discard_eligible: false,
+            recreated_history: false,
+            sleep_pending: false,
+            suspended: false,
+            created_at: Instant::now(),
+            ready_logged: false,
+            memory_bytes: None,
+            heap_limit: None,
+            process_memory_bytes: None,
+            process_memory_requested_at: None,
+            view: None,
+        };
+        tab.record_address("a");
+        assert_eq!(tab.history_index, 0);
+        tab.record_address("b");
+        assert_eq!(tab.history_index, 1);
+        tab.record_address("d");
+        assert_eq!(tab.history, ["a", "b", "d"]);
+        assert_eq!(tab.history_index, 2);
+    }
 }

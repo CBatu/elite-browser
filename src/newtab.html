@@ -84,6 +84,14 @@
   <script>
     const token = '__ELITE_TOKEN__';
     const send = action => window.ipc.postMessage(token + '|' + action);
+    const markInteraction = event => {
+      if (!event.isTrusted) return;
+      send('internal-interaction');
+      window.removeEventListener('pointerdown', markInteraction, true);
+      window.removeEventListener('keydown', markInteraction, true);
+    };
+    window.addEventListener('pointerdown', markInteraction, true);
+    window.addEventListener('keydown', markInteraction, true);
     const decode = value => new TextDecoder().decode(Uint8Array.from(atob(value), c => c.charCodeAt(0)));
     let entries = [];
     let showAdd = __SHOW_ADD__;

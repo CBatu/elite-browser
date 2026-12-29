@@ -2,11 +2,14 @@ use crate::browser::UserEvent;
 use std::sync::mpsc::{self, SyncSender};
 use tao::event_loop::EventLoopProxy;
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Sample {
     pub cpu: Option<f64>,
     pub ram: Option<u64>,
     pub ram_private: bool,
+    pub working_set: Option<u64>,
+    pub private_bytes: Option<u64>,
+    pub app_private_bytes: Option<u64>,
     pub ram_total: Option<u64>,
     pub gpu: Option<f64>,
     pub dedicated: Option<u64>,
@@ -20,10 +23,13 @@ impl Sample {
             value.map_or_else(|| "null".to_owned(), |v| v.to_string())
         }
         format!(
-            "window.setResources?.({{cpu:{},ram:{},ramPrivate:{},ramTotal:{},gpu:{},dedicated:{},dedicatedTotal:{},shared:{}}})",
+            "window.setResources?.({{cpu:{},ram:{},ramPrivate:{},workingSet:{},privateBytes:{},appPrivateBytes:{},ramTotal:{},gpu:{},dedicated:{},dedicatedTotal:{},shared:{}}})",
             number(self.cpu),
             number(self.ram),
             self.ram_private,
+            number(self.working_set),
+            number(self.private_bytes),
+            number(self.app_private_bytes),
             number(self.ram_total),
             number(self.gpu),
             number(self.dedicated),
@@ -228,6 +234,8 @@ mod windows_monitor {
             let mut current = HashMap::new();
             let mut ram = 0u64;
             let mut working_sets = 0u64;
+            let mut private_bytes = 0u64;
+            let mut app_private_bytes = None;
             let mut measured = 0;
             let mut ram_private = true;
             let mut delta = 0u64;
@@ -271,6 +279,10 @@ mod windows_monitor {
                 {
                     ram = ram.saturating_add(counters.PrivateWorkingSetSize as u64);
                     working_sets = working_sets.saturating_add(counters.WorkingSetSize as u64);
+                    private_bytes = private_bytes.saturating_add(counters.PrivateUsage as u64);
+                    if id == std::process::id() {
+                        app_private_bytes = Some(counters.PrivateUsage as u64);
+                    }
                     measured += 1;
                 } else {
                     let mut fallback = PROCESS_MEMORY_COUNTERS_EX {
@@ -289,6 +301,10 @@ mod windows_monitor {
                     {
                         ram = ram.saturating_add(fallback.WorkingSetSize as u64);
                         working_sets = working_sets.saturating_add(fallback.WorkingSetSize as u64);
+                        private_bytes = private_bytes.saturating_add(fallback.PrivateUsage as u64);
+                        if id == std::process::id() {
+                            app_private_bytes = Some(fallback.PrivateUsage as u64);
+                        }
                         ram_private = false;
                         measured += 1;
                     }
@@ -339,6 +355,9 @@ mod windows_monitor {
                 cpu,
                 ram: (measured > 0).then_some(if ram_private { ram } else { working_sets }),
                 ram_private,
+                working_set: (measured > 0).then_some(working_sets),
+                private_bytes: (measured > 0).then_some(private_bytes),
+                app_private_bytes,
                 ram_total: self.ram_total,
                 gpu,
                 dedicated,

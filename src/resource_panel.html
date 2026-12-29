@@ -15,6 +15,8 @@
     .value small { margin-left: 4px; color: #999; font-size: 10px; font-weight: 400; }
     .extra { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #393939; color: #aaa; font-size: 10px; }
     .extra[hidden] { display: none; }
+    .memory-details { display: grid; gap: 3px; margin-top: 9px; color: #aaa; font-size: 10px; }
+    .memory-details div { display: flex; justify-content: space-between; gap: 6px; }
   </style>
 </head>
 <body>
@@ -25,6 +27,11 @@
       <div class="metric"><span class="label">GPU</span><span class="value" id="gpu">—</span></div>
       <div class="metric"><span class="label">RAM</span><span class="value"><span id="ram">—</span><small id="ram-pct"></small></span></div>
       <div class="metric"><span class="label">JS</span><span class="value"><span id="js">—</span><small id="js-pct"></small></span></div>
+    </div>
+    <div class="memory-details">
+      <div><span>Working set Σ</span><span id="working-set"></span></div>
+      <div><span>Private Σ</span><span id="private-total"></span></div>
+      <div><span>Elite private</span><span id="private-app"></span></div>
     </div>
     <div class="extra" id="extra" hidden>
       <span id="vram"></span><span id="shared"></span>
@@ -46,6 +53,9 @@
       put('cpu', percent(sample.cpu));
       put('gpu', percent(sample.gpu));
       put('ram', bytes(sample.ram));
+      put('working-set', bytes(sample.workingSet));
+      put('private-total', bytes(sample.privateBytes));
+      put('private-app', bytes(sample.appPrivateBytes));
       put('js', bytes(heap));
       put('ram-pct', ratio(sample.ram, sample.ramTotal));
       put('js-pct', ratio(heap, limit));

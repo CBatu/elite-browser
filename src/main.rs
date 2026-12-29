@@ -1,4 +1,6 @@
 mod app;
+#[cfg(feature = "benchmark")]
+mod benchmark;
 mod browser;
 mod resources;
 mod shortcuts;
