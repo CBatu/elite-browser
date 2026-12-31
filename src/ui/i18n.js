@@ -96,6 +96,10 @@ Object.assign(translations.tr, { privateMemory:'Etkin sekme işlemi özel bellek
 Object.assign(translations.en, { privateMemory:'Active tab process private memory' });
 Object.assign(translations.de, { privateMemory:'Privater Speicher des aktiven Tab-Prozesses' });
 Object.assign(translations.es, { privateMemory:'Memoria privada del proceso de la pestaña activa' });
+Object.assign(translations.tr, { downloads:'İndirilenler' });
+Object.assign(translations.en, { downloads:'Downloads' });
+Object.assign(translations.de, { downloads:'Downloads' });
+Object.assign(translations.es, { downloads:'Descargas' });
 Object.assign(translations.tr, { privateRam:'RAM (özel çalışma kümeleri)' });
 Object.assign(translations.en, { privateRam:'RAM (private working sets)' });
 Object.assign(translations.de, { privateRam:'RAM (private Arbeitssätze)' });

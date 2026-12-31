@@ -8,6 +8,13 @@ use wry::WebView;
 
 use crate::browser::{self, UserEvent};
 
+mod downloads;
+mod tabs;
+mod ui;
+use downloads::*;
+use tabs::*;
+use ui::*;
+
 struct Tab {
     id: usize,
     title: String,
@@ -240,6 +247,7 @@ pub fn run() -> wry::Result<()> {
     let mut warm_view: Option<(usize, WebView)> = None;
     let mut warm_ready = false;
     let mut next_warm = Some(Instant::now() + Duration::from_secs(4));
+    let mut warm_idle_deadline: Option<Instant> = None;
     for (index, tab) in tabs.iter_mut().enumerate() {
         if index == active_tab || tab.view.is_none() {
             continue;
@@ -270,15 +278,33 @@ pub fn run() -> wry::Result<()> {
     let mut resource_details = false;
     let mut resource_panel: Option<WebView> = None;
     let mut last_resource_sample = crate::resources::Sample::default();
-    let tab_panel = Some(browser::create_tab_panel(&window, proxy.clone(), width, height)?);
+    let mut downloads = Vec::<browser::DownloadInfo>::new();
+    let mut downloads_panel: Option<WebView> = None;
+    let mut next_download_poll: Option<Instant> = None;
+    // The top-tab layout is rendered by the toolbar, so do not keep a second,
+    // invisible WebView alive unless the user chooses a side/floating panel.
+    let mut tab_panel = if preferences.tab_mode == crate::state::TabMode::Top {
+        None
+    } else {
+        Some(browser::create_tab_panel(
+            &window,
+            proxy.clone(),
+            width,
+            height,
+        )?)
+    };
     let mut tab_panel_collapsed = false;
     let mut tab_panel_context_y = None;
     let mut tab_panel_visible = preferences.tab_mode != crate::state::TabMode::Top;
     if let Some(panel) = tab_panel.as_ref() {
         let _ = panel.set_visible(tab_panel_visible);
-        let _ = panel.evaluate_script(&format!("window.setPanelMode?.('{}'); window.setCollapsed?.({tab_panel_collapsed})", preferences.tab_mode.code()));
+        let _ = panel.evaluate_script(&format!(
+            "window.setPanelMode?.('{}'); window.setCollapsed?.({tab_panel_collapsed})",
+            preferences.tab_mode.code()
+        ));
     }
     update_toolbar(&toolbar, &tabs, active_tab, &tab_panel);
+    render_downloads(&toolbar, &downloads, &downloads_panel);
     #[cfg(feature = "benchmark")]
     crate::benchmark::start(proxy.clone());
 
@@ -295,6 +321,17 @@ pub fn run() -> wry::Result<()> {
                 UserEvent::BrowsingDataCleared { .. }));
         let background_new_tab = matches!(&event, Event::UserEvent(UserEvent::NewBackgroundTab(_)));
         let now = Instant::now();
+        if next_download_poll.is_some_and(|deadline| now >= deadline) {
+            let mut changed = false;
+            for download in browser::poll_downloads() {
+                changed |= upsert_download(&mut downloads, download);
+            }
+            next_download_poll = (browser::active_download_count() > 0)
+                .then(|| now + Duration::from_secs(1));
+            if changed {
+                render_downloads(&toolbar, &downloads, &downloads_panel);
+            }
+        }
         if next_warm.is_some_and(|deadline| now >= deadline) && warm_view.is_none() {
             let id = next_tab_id;
             next_tab_id += 1;
@@ -308,6 +345,13 @@ pub fn run() -> wry::Result<()> {
                 }
                 Err(_) => next_warm = Some(now + Duration::from_secs(15)),
             }
+        }
+        if warm_idle_deadline.is_some_and(|deadline| now >= deadline) {
+            // Keep the fast path only for a short burst of tab creation.
+            // An unused warm WebView must not become permanent background RAM.
+            warm_view = None;
+            warm_ready = false;
+            warm_idle_deadline = None;
         }
         if next_awake.is_some_and(|deadline| now >= deadline) {
             if let Some(id) = pending_awake.pop_front() {
@@ -341,16 +385,22 @@ pub fn run() -> wry::Result<()> {
             next_player_poll = Some(now + Duration::from_millis(750));
         }
         if now >= next_resource_sample {
-            if let Some(ids) = browser::process_ids(&tabs[active_tab].view()) {
+            if page_fullscreen.is_some() {
+                // Avoid process enumeration and memory callbacks while a video
+                // is using the full-screen compositor. Metrics are not visible
+                // then, so refresh them immediately after leaving full screen.
+                next_resource_sample = now + Duration::from_secs(60);
+            } else if let Some(ids) = browser::process_ids(&tabs[active_tab].view()) {
                 if resource_sender.try_send((ids, resource_details)).is_err() {
                     next_resource_sample = now + Duration::from_secs(1);
                 } else {
-                    next_resource_sample = now + Duration::from_secs(if resource_details { 2 } else { 5 });
+                    next_resource_sample = now
+                        + Duration::from_secs(if resource_details { 10 } else { 30 });
                 }
             } else {
-                next_resource_sample = now + Duration::from_secs(5);
+                next_resource_sample = now + Duration::from_secs(30);
             }
-            if resource_details || now >= next_memory_report {
+            if page_fullscreen.is_none() && (resource_details || now >= next_memory_report) {
                 let _ = tabs[active_tab].view().evaluate_script("window.__eliteReportMemory?.()");
                 next_memory_report = now + Duration::from_secs(15);
             }
@@ -472,6 +522,7 @@ pub fn run() -> wry::Result<()> {
                         window.set_maximized(false);
                     }
                     page_fullscreen = Some(tab_id);
+                    next_resource_sample = Instant::now() + Duration::from_secs(60);
                     focus_fullscreen_view = true;
                     settings_panel = None;
                     resource_panel = None;
@@ -484,7 +535,9 @@ pub fn run() -> wry::Result<()> {
                         .view()
                         .set_bounds(browser::page_fullscreen_bounds(&window));
                     let _ = tabs[active_tab].view().set_visible(true);
-                    let _ = tabs[active_tab].view().evaluate_script(include_str!("fullscreen_native.js"));
+                    let _ = tabs[active_tab]
+                        .view()
+                        .evaluate_script(include_str!("../../ui/fullscreen_native.js"));
                     fullscreen_controls = None;
                     controls_visible = false;
                     controls_until = None;
@@ -493,6 +546,7 @@ pub fn run() -> wry::Result<()> {
                     panel_layout = None;
                 } else if !enabled && page_fullscreen == Some(tab_id) {
                     page_fullscreen = None;
+                    next_resource_sample = Instant::now();
                     fullscreen_controls = None;
                     controls_visible = false;
                     controls_until = None;
@@ -553,6 +607,42 @@ pub fn run() -> wry::Result<()> {
                     last_resource_sample = sample;
                 }
             }
+            Event::UserEvent(UserEvent::ToggleDownloads) => {
+                if downloads_panel.is_some() {
+                    downloads_panel = None;
+                } else {
+                    let (width, height) = window_size(&window);
+                    downloads_panel = browser::create_download_panel(
+                        &window,
+                        proxy.clone(),
+                        width,
+                        height,
+                        &downloads_script(&downloads),
+                    )
+                    .ok();
+                }
+                render_downloads(&toolbar, &downloads, &downloads_panel);
+            }
+            Event::UserEvent(UserEvent::DownloadUpdated(download)) => {
+                if upsert_download(&mut downloads, download) {
+                    render_downloads(&toolbar, &downloads, &downloads_panel);
+                }
+                next_download_poll = (browser::active_download_count() > 0)
+                    .then(|| Instant::now() + Duration::from_secs(1));
+            }
+            Event::UserEvent(UserEvent::CancelDownload(id)) => browser::cancel_download(id),
+            Event::UserEvent(UserEvent::ShowDownloadFolder(id)) => {
+                if let Some(download) = downloads.iter().find(|item| item.id == id) {
+                    browser::open_download_folder(&download.path);
+                }
+            }
+            Event::UserEvent(UserEvent::ClearFinishedDownloads) => {
+                downloads.retain(|download| download.state == 0);
+                render_downloads(&toolbar, &downloads, &downloads_panel);
+            }
+            Event::UserEvent(UserEvent::DownloadsPanelReady) => {
+                render_downloads(&toolbar, &downloads, &downloads_panel);
+            }
             Event::UserEvent(UserEvent::ShortcutsChanged(value)) => {
                 if let Err(error) = crate::shortcuts::save(&value) {
                     eprintln!("Could not save shortcuts: {error}");
@@ -589,6 +679,16 @@ pub fn run() -> wry::Result<()> {
                 tab_panel_context_y = None;
                 let _ = toolbar.evaluate_script(&format!("window.setTabPanelCollapsed?.({tab_panel_collapsed})"));
                 browser::set_tab_panel_collapsed(tab_panel_collapsed);
+                if mode == crate::state::TabMode::Top {
+                    // Dropping the WebView releases its renderer resources.
+                    tab_panel = None;
+                } else if tab_panel.is_none() {
+                    let (width, height) = window_size(&window);
+                    match browser::create_tab_panel(&window, proxy.clone(), width, height) {
+                        Ok(panel) => tab_panel = Some(panel),
+                        Err(error) => eprintln!("Sekme paneli oluşturulamadı: {error}"),
+                    }
+                }
                 if let Some(panel) = tab_panel.as_ref() {
                     let (width, height) = window_size(&window);
                     let _ = panel.set_bounds(browser::tab_panel_bounds(mode, width, height, tab_panel_collapsed));
@@ -855,6 +955,8 @@ pub fn run() -> wry::Result<()> {
                 if all && success {
                     visits.clear();
                     let _ = crate::history::save(&visits);
+                    downloads.retain(|download| download.state == 0);
+                    render_downloads(&toolbar, &downloads, &downloads_panel);
                     private_tabs.extend(tabs.iter().filter(|tab| crate::history::valid_url(&tab.address)).map(|tab| tab.id));
                     for tab in &mut tabs {
                         tab.history = vec![tab.address.clone()];
@@ -945,6 +1047,7 @@ pub fn run() -> wry::Result<()> {
                     #[cfg(feature = "benchmark")]
                     crate::benchmark::record("warm-tab-used", Instant::now());
                     warm_ready = false;
+                    warm_idle_deadline = None;
                     next_warm = Some(Instant::now() + Duration::from_secs(3));
                     browser::resume_page(&view);
                     let _ = view.evaluate_script(&format!("window.setTheme?.('{}')", preferences.theme.code()));
@@ -956,6 +1059,9 @@ pub fn run() -> wry::Result<()> {
                     } else { Ok(view) };
                     (id, result)
                 } else {
+                    if use_warm && warm_view.is_none() && next_warm.is_none() {
+                        next_warm = Some(Instant::now() + Duration::from_secs(3));
+                    }
                     let id = next_tab_id;
                     next_tab_id += 1;
                     (id, browser::create_page(&window, proxy.clone(), id, &address, browser::page_bounds(width, height)))
@@ -1020,6 +1126,7 @@ pub fn run() -> wry::Result<()> {
                     crate::benchmark::record("warm-tab-ready", Instant::now());
                     browser::suspend_page(view);
                     warm_ready = true;
+                    warm_idle_deadline = Some(Instant::now() + Duration::from_secs(30));
                     return;
                 }
                 if let Some(tab) = tabs.iter().find(|tab| tab.id == tab_id && tab.address == browser::NEW_TAB_ADDRESS && tab.view.is_some()) {
@@ -1346,6 +1453,9 @@ pub fn run() -> wry::Result<()> {
                 if let Some(panel) = resource_panel.as_ref() {
                     let _ = panel.set_bounds(browser::resource_panel_bounds(width));
                 }
+                if let Some(panel) = downloads_panel.as_ref() {
+                    let _ = panel.set_bounds(browser::download_panel_bounds(width, height));
+                }
                 if let Some(panel) = tab_panel.as_ref() {
                     let bounds = tab_panel_context_y.map_or_else(
                         || browser::tab_panel_bounds(preferences.tab_mode, width, height, tab_panel_collapsed),
@@ -1398,6 +1508,7 @@ pub fn run() -> wry::Result<()> {
                 }
             }
             page_fullscreen = None;
+                        next_resource_sample = Instant::now();
             fullscreen_controls = None;
             controls_visible = false;
             controls_until = None;
@@ -1475,301 +1586,12 @@ pub fn run() -> wry::Result<()> {
             let deadline = [controls_until, next_player_poll].into_iter().flatten()
                 .fold(deadline, |a, b| a.min(b));
             let deadline = next_awake.map_or(deadline, |awake| deadline.min(awake));
+            let deadline = next_download_poll.map_or(deadline, |download| deadline.min(download));
             let deadline = next_warm.map_or(deadline, |warm| deadline.min(warm));
+            let deadline = warm_idle_deadline.map_or(deadline, |warm| deadline.min(warm));
             *control_flow = ControlFlow::WaitUntil(deadline);
         }
     });
-}
-
-fn window_size(window: &Window) -> (u32, u32) {
-    let size = window.inner_size().to_logical::<u32>(window.scale_factor());
-    (size.width, size.height)
-}
-
-fn move_in_history(
-    tab: &mut Tab,
-    direction: isize,
-    window: &Window,
-    proxy: &tao::event_loop::EventLoopProxy<UserEvent>,
-) {
-    let Some(index) = tab.history_index.checked_add_signed(direction) else {
-        return;
-    };
-    let Some(address) = tab.history.get(index).cloned() else {
-        return;
-    };
-    if address == browser::NEW_TAB_ADDRESS
-        || address == browser::SETTINGS_ADDRESS
-        || address == browser::HISTORY_ADDRESS
-    {
-        let (width, height) = window_size(window);
-        let Ok(view) = browser::create_page(
-            window,
-            proxy.clone(),
-            tab.id,
-            &address,
-            browser::page_bounds(width, height),
-        ) else {
-            return;
-        };
-        tab.view = Some(view);
-        tab.recreated_history = true;
-        let _ = tab.view().set_visible(true);
-        tab.title = if address == browser::SETTINGS_ADDRESS {
-            "Ayarlar"
-        } else if address == browser::HISTORY_ADDRESS {
-            "Geçmiş"
-        } else {
-            "Yeni Sekme"
-        }
-        .to_owned();
-    } else if !tab.recreated_history
-        && !tab.address.starts_with("elite://")
-        && tab.address != "about:blank"
-    {
-        browser::run_page_action(&tab.view(), if direction < 0 { "back" } else { "forward" });
-    } else if tab.view().load_url(&address).is_err() {
-        return;
-    }
-    tab.history_index = index;
-    tab.address = address;
-    tab.awaiting_location = !tab.address.starts_with("elite://");
-    tab.icon.clear();
-}
-
-fn refresh_history_views(tabs: &[Tab], visits: &[crate::history::Entry]) {
-    let encoded = crate::history::encoded(visits);
-    for tab in tabs
-        .iter()
-        .filter(|tab| tab.address == browser::HISTORY_ADDRESS)
-    {
-        if let Some(view) = tab.view.as_ref() {
-            let _ = view.evaluate_script(&format!("window.setHistory?.('{encoded}')"));
-        }
-    }
-}
-
-fn raise_collapsed_tab_panel(mode: crate::state::TabMode, collapsed: bool, panel: &Option<WebView>) {
-    if mode == crate::state::TabMode::Vertical && collapsed {
-        if let Some(panel) = panel {
-            browser::raise_fullscreen_controls(panel);
-        }
-    }
-}
-
-fn update_toolbar(toolbar: &WebView, tabs: &[Tab], active_tab: usize, tab_panel: &Option<WebView>) {
-    let names = tabs
-        .iter()
-        .enumerate()
-        .map(|(index, tab)| {
-            let title = if tab.title.is_empty() {
-                format!("Sekme {}", index + 1)
-            } else {
-                tab.title.clone()
-            };
-            format!(
-                "{{id:{}, title:'{}', address:'{}', icon:'{}', home:{}, keepAwake:{}, sleeping:{}, pending:{}}}",
-                tab.id,
-                js_string(&title),
-                js_string(&tab.address),
-                js_string(&tab.icon),
-                tab.id == 0,
-                !tab.sleep_when_inactive,
-                tab.suspended,
-                tab.sleep_pending
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(",");
-    let address = js_string(&tabs[active_tab].address);
-    let memory = tabs[active_tab]
-        .memory_bytes
-        .map_or_else(|| "null".to_owned(), |bytes| bytes.to_string());
-    let process_memory = tabs[active_tab]
-        .process_memory_bytes
-        .map_or_else(|| "null".to_owned(), |bytes| bytes.to_string());
-    let heap_limit = tabs[active_tab]
-        .heap_limit
-        .map_or_else(|| "null".to_owned(), |v| v.to_string());
-    let script = format!(
-        "window.renderTabs([{names}], {active_tab}); window.setAddress('{address}'); window.setMemory({memory}, {process_memory}, {heap_limit});"
-    );
-    let _ = toolbar.evaluate_script(&script);
-    if let Some(panel) = tab_panel.as_ref() {
-        let _ = panel.evaluate_script(&format!("window.setTabs?.([{names}], {active_tab})"));
-    }
-}
-
-fn sync_toolbar_address(toolbar: &WebView, address: &str) {
-    let address = js_string(address);
-    let _ = toolbar.evaluate_script(&format!("window.setAddress?.('{address}', true)"));
-}
-
-fn deactivate_tab(tab: &mut Tab, pending_sleeps: &mut Vec<(usize, Instant)>) {
-    if tab.id == 0 && !tab.internal_interacted {
-        pending_sleeps.retain(|(tab_id, _)| *tab_id != tab.id);
-        tab.view = None;
-        tab.suspended = false;
-        return;
-    }
-    if tab.sleep_when_inactive {
-        schedule_tab_sleep(tab, pending_sleeps);
-    } else {
-        browser::resume_page(&tab.view());
-        keep_awake_background(tab);
-    }
-}
-
-fn can_discard_new_tab(address: &str, history_len: usize, keep_awake: bool) -> bool {
-    address == browser::NEW_TAB_ADDRESS && history_len == 1 && !keep_awake
-}
-
-fn schedule_tab_sleep(tab: &mut Tab, pending_sleeps: &mut Vec<(usize, Instant)>) {
-    pending_sleeps.retain(|(tab_id, _)| *tab_id != tab.id);
-    // A pristine internal new-tab page has no external state to preserve.
-    if !tab.internal_interacted
-        && can_discard_new_tab(&tab.address, tab.history.len(), !tab.sleep_when_inactive)
-    {
-        tab.view = None;
-        tab.sleep_pending = false;
-        tab.suspended = true;
-        return;
-    }
-    if let Some(view) = tab.view.as_ref() {
-        browser::suspend_page(view);
-    }
-    tab.sleep_pending = false;
-    tab.suspended = true;
-    if tab.discard_eligible && tab.sleep_when_inactive && tab.view.is_some() {
-        pending_sleeps.push((tab.id, Instant::now() + discard_delay()));
-    }
-}
-
-fn discard_delay() -> Duration {
-    #[cfg(feature = "benchmark")]
-    if std::env::var_os("ELITE_BENCHMARK_LOG").is_some() {
-        if let Some(seconds) = std::env::var("ELITE_BENCHMARK_DISCARD_SECONDS")
-            .ok()
-            .and_then(|value| value.parse::<u64>().ok())
-            .filter(|n| (1..=300).contains(n))
-        {
-            return Duration::from_secs(seconds);
-        }
-    }
-    Duration::from_secs(300)
-}
-
-fn keep_awake_background(tab: &Tab) {
-    // Keep the page running without rendering an offscreen surface.
-    browser::background_running_page(tab.view());
-}
-
-fn ensure_tab_view(
-    tab: &mut Tab,
-    window: &Window,
-    proxy: &tao::event_loop::EventLoopProxy<UserEvent>,
-) -> bool {
-    if tab.view.is_none() {
-        #[cfg(feature = "benchmark")]
-        if tab.recreated_history {
-            crate::benchmark::record(&format!("recreating-tab-{}", tab.id), Instant::now());
-        }
-        let (width, height) = window_size(window);
-        let Ok(view) = browser::create_page(
-            window,
-            proxy.clone(),
-            tab.id,
-            &tab.address,
-            browser::page_bounds(width, height),
-        ) else {
-            return false;
-        };
-        tab.view = Some(view);
-        tab.suspended = false;
-    }
-    true
-}
-
-fn activate_tab(
-    tab: &mut Tab,
-    window: &Window,
-    proxy: &tao::event_loop::EventLoopProxy<UserEvent>,
-    pending_sleeps: &mut Vec<(usize, Instant)>,
-) -> bool {
-    if !ensure_tab_view(tab, window, proxy) {
-        return false;
-    }
-    let (width, height) = window_size(window);
-    pending_sleeps.retain(|(tab_id, _)| *tab_id != tab.id);
-    tab.sleep_pending = false;
-    if tab.suspended {
-        browser::resume_page(&tab.view());
-        tab.suspended = false;
-    } else {
-        browser::normal_memory_target(tab.view());
-    }
-    if tab.address == browser::NEW_TAB_ADDRESS {
-        sync_shortcuts(tab);
-    }
-    let _ = tab.view().set_bounds(browser::page_bounds(width, height));
-    let _ = tab.view().set_visible(true);
-    let prefs = crate::state::preferences();
-    let _ = tab.view().evaluate_script(&format!(
-        "window.__eliteSetNavigationOptions?.({},{});",
-        prefs.focus_tunnel, prefs.gesture_navigation
-    ));
-    let _ = tab.view().evaluate_script("window.__eliteReportMemory?.()");
-    true
-}
-
-fn is_web_address(address: &str) -> bool {
-    address.starts_with("https://") || address.starts_with("http://")
-}
-
-fn update_navigation_options(tabs: &[Tab], prefs: crate::state::Preferences) {
-    let script = navigation_options_script(prefs);
-    for tab in tabs {
-        if let Some(view) = tab.view.as_ref() {
-            let _ = view.evaluate_script(&script);
-        }
-    }
-}
-
-fn navigation_options_script(prefs: crate::state::Preferences) -> String {
-    format!(
-        "window.__eliteSetNavigationOptions?.({},{});",
-        prefs.focus_tunnel, prefs.gesture_navigation
-    )
-}
-
-fn sync_shortcuts(tab: &Tab) {
-    let encoded = crate::shortcuts::base64(crate::shortcuts::load().as_bytes());
-    let _ = tab
-        .view()
-        .evaluate_script(&format!("window.setShortcuts?.('{encoded}')"));
-}
-
-fn resource_panel_script(sample: &crate::resources::Sample, tab: &Tab) -> String {
-    let used = tab
-        .memory_bytes
-        .map_or_else(|| "null".to_owned(), |v| v.to_string());
-    let limit = tab
-        .heap_limit
-        .map_or_else(|| "null".to_owned(), |v| v.to_string());
-    format!(
-        "{};window.setActiveMemory?.({used},{limit});",
-        sample.script()
-    )
-}
-
-fn js_string(value: &str) -> String {
-    value
-        .replace('\\', "\\\\")
-        .replace('\'', "\\'")
-        .replace('\n', "\\n")
-        .replace('\r', "\\r")
-        .replace('\u{2028}', "\\u2028")
-        .replace('\u{2029}', "\\u2029")
 }
 
 #[cfg(test)]

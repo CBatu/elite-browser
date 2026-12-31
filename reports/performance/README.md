@@ -4,6 +4,8 @@
 
 Yerel testte 30 sekme ve beş dakikalık arka plan beklemesi sonrasında toplam özel bellek yaklaşık 954 MB'dan 300 MB'a düştü. Çalışma kümesi toplamı yaklaşık 2.344 MB'dan 617 MB'a düştü. Bu sonuç yalnızca etkileşim görmemiş, medya içermeyen yerel sayfalar için geçerlidir. Boş tarayıcı ve tek yerel sekmede 100–200 MB toplam çalışma kümesi hedefine ulaşılamadı.
 
+Bu sonuçlar mevcut iki dakikalık bırakma süresi ve geçici yeni sekme hazırlığı eklenmeden önceki ölçümlerdir. Yeni davranış için henüz karşılaştırmalı ölçüm alınmadı; aşağıdaki sayılar eski sürümün kaydıdır.
+
 ## Ölçümler
 
 Windows üzerinde release derlemeleri ve WebView2 ile ölçüldü. Aşağıdaki değerler süreç ağacının çalışma kümesi / özel bellek toplamıdır, MB cinsindendir. Her PID bir kez sayıldı. Çalışma kümelerinin toplamı paylaşılan fiziksel sayfaları tekrar içerebilir. Özel bellek ise özel commit miktarıdır ve fiziksel RAM ile aynı değildir.
@@ -31,12 +33,15 @@ Pencerenin görünür olmasına kadar beş koşunun medyanı eski sürümde 84 m
 ## Darboğazlar ve değişiklikler
 
 - Pasif WebView'ler gizleniyor ve WebView2 askıya alma ile düşük bellek hedefi kullanılıyor. Askıya alma en iyi çaba esaslıdır.
-- Beş dakika pasif kalan, etkileşim görmemiş ve medya, iframe veya düzenlenebilir içerik içermeyen uygun sayfaların WebView'leri bırakılıyor. URL, başlık ve uygulama içi geçmiş tutuluyor. Yeniden açılışta gezinme uygulama geçmişinden yapılıyor.
+- İki dakika pasif kalan, etkileşim görmemiş ve medya, iframe veya düzenlenebilir içerik içermeyen uygun sayfaların WebView'leri bırakılıyor. URL, başlık ve uygulama içi geçmiş tutuluyor. Yeniden açılışta gezinme uygulama geçmişinden yapılıyor.
 - Kullanıcının arka planda çalıştırdığı sekmeler bırakılmıyor. Etkileşim, medya veya dinamik korunan içerik görüldüğünde sayfa bırakılmaya uygun sayılmıyor. Boş iç sekmeler de kullanıcı etkileşimi yoksa yeniden oluşturulabiliyor.
 - WebView yeniden oluşturulunca sayfanın geçici JavaScript durumu, otomatik doldurulmuş alanları veya kaydırma konumu geri gelmeyebilir. Bu nedenle etkileşimli sayfalar korunuyor. Tarayıcının yerel geçmişi yerine uygulama içi URL geçmişi kullanılıyor.
 - JS heap ölçüm sıklığı azaltıldı, değişmeyen kaynak ve bellek değerlerinin UI'a yeniden gönderilmesi engellendi. Oturum yalnızca değişebileceği olaylarda karşılaştırılıyor.
 - Yeni sekme arka planının base64 dönüşümü önbelleğe alındı. Eski tarayıcılarda URL değişimi için sürekli zamanlayıcı yerine history olayları kullanılıyor.
 - Çalışma kümesi, özel commit ve Rust sürecinin özel belleği kaynak paneline eklendi. Süreç kimlikleri tekilleştiriliyor. GPU sayaçları yalnızca ayrıntılar açıkken toplanıyor.
+- Üst sekme düzeninde yan sekme paneli WebView'i oluşturulmuyor; dikey/yüzen düzene geçince açılıyor ve üst düzene dönünce bırakılıyor.
+- Hızlı sekme açılışı için hazırlanan boş WebView kullanılmazsa 30 saniye sonra bırakılıyor.
+- Kaynak izleme olağan kullanımda 30 saniyede, ayrıntı paneli açıkken 10 saniyede örnek alıyor; tam ekran modunda süreç sorguları 60 saniyeye düşürülüyor ve bellek JavaScript sorgusu yapılmıyor.
 
 ## Derleme ve doğrulama
 

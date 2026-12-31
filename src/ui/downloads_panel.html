@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="__LANG__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;color:#e9e9eb;background:#171719;font:13px "Segoe UI",sans-serif}
+    body{display:flex;flex-direction:column;border:1px solid #39393d;border-radius:11px;box-shadow:0 10px 34px #0009}
+    header{height:48px;flex:0 0 48px;display:flex;align-items:center;padding:0 14px;border-bottom:1px solid #303034}
+    header strong{font-size:14px;flex:1}
+    button{font:inherit;color:#ddd;background:#252528;border:1px solid #38383d;border-radius:7px;padding:6px 9px;cursor:pointer}
+    button:hover{background:#323237;color:#fff}
+    button:disabled{opacity:.45;cursor:default}
+    #clear{margin-right:8px}
+    #list{flex:1;overflow:auto;padding:9px}
+    .item{padding:10px;margin-bottom:8px;border:1px solid #333338;border-radius:9px;background:#202023}
+    .top{display:flex;align-items:center;gap:8px}
+    .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+    .status{font-size:11px;color:#a9a9ad;white-space:nowrap}
+    .meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#a5a5aa;font-size:11px;font-variant-numeric:tabular-nums}
+    .bar{height:4px;margin-top:8px;border-radius:3px;background:#38383c;overflow:hidden}
+    .bar span{display:block;height:100%;background:#68c7ad}
+    .actions{display:flex;justify-content:flex-end;gap:6px;margin-top:9px}
+    .actions button{padding:5px 8px;font-size:11px}
+    .empty{height:100%;display:grid;place-items:center;color:#8d8d93;text-align:center;padding:24px}
+  </style>
+</head>
+<body>
+  <header><strong id="title"></strong><button id="clear" type="button"></button><button id="close" type="button" aria-label="close">×</button></header>
+  <main id="list"></main>
+  <script>
+    (()=>{
+      const lang='__LANG__';
+      const text={
+        tr:{title:'İndirilenler',clear:'Tamamlananları temizle',close:'Kapat',empty:'Henüz indirme yok',progress:'İndiriliyor',finishing:'Tamamlanıyor',done:'Tamamlandı',failed:'Durduruldu',cancel:'İptal',folder:'Klasörde göster',unknown:'Boyut bilinmiyor'},
+        en:{title:'Downloads',clear:'Clear finished',close:'Close',empty:'No downloads yet',progress:'Downloading',finishing:'Finishing…',done:'Completed',failed:'Interrupted',cancel:'Cancel',folder:'Show in folder',unknown:'Size unknown'},
+        de:{title:'Downloads',clear:'Fertige entfernen',close:'Schließen',empty:'Noch keine Downloads',progress:'Wird geladen',finishing:'Wird abgeschlossen…',done:'Abgeschlossen',failed:'Unterbrochen',cancel:'Abbrechen',folder:'Im Ordner zeigen',unknown:'Größe unbekannt'},
+        es:{title:'Descargas',clear:'Borrar finalizadas',close:'Cerrar',empty:'Aún no hay descargas',progress:'Descargando',finishing:'Finalizando…',done:'Completada',failed:'Interrumpida',cancel:'Cancelar',folder:'Mostrar en carpeta',unknown:'Tamaño desconocido'}
+      }[lang]||{title:'Downloads',clear:'Clear finished',close:'Close',empty:'No downloads yet',progress:'Downloading',finishing:'Finishing…',done:'Completed',failed:'Interrupted',cancel:'Cancel',folder:'Show in folder',unknown:'Size unknown'};
+      const send=value=>window.ipc?.postMessage(value), list=document.querySelector('#list');
+      document.querySelector('#title').textContent=text.title;
+      document.querySelector('#clear').textContent=text.clear;
+      document.querySelector('#close').title=text.close;
+      const bytes=n=>{if(!Number.isFinite(n)||n<0)return text.unknown;const units=['B','KB','MB','GB','TB'];let i=0,v=n;while(v>=1024&&i<units.length-1){v/=1024;i++}return (i===0?Math.round(v):v.toFixed(1))+' '+units[i]};
+      const esc=value=>String(value??'');
+      window.setDownloads=items=>{
+        list.replaceChildren();
+        if(!items?.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=text.empty;list.append(empty);return}
+        for(const item of items){
+          const ratio=item.total?Math.min(100,Math.round(item.received/item.total*100)):0;
+          const row=document.createElement('section');row.className='item';
+          const top=document.createElement('div');top.className='top';
+          const name=document.createElement('div');name.className='name';name.textContent=esc(item.name);name.title=esc(item.path||item.url);
+          const status=document.createElement('div');status.className='status';status.textContent=item.state===2?text.done:item.state===1?text.failed:(ratio>=99?text.finishing:text.progress);
+          top.append(name,status);row.append(top);
+          const meta=document.createElement('div');meta.className='meta';
+          const received=document.createElement('span');received.textContent=item.total?bytes(item.received)+' / '+bytes(item.total):bytes(item.received);
+          const percent=document.createElement('span');percent.textContent=item.state===2?'100%':item.total?ratio+'%':'';
+          meta.append(received,percent);row.append(meta);
+          if(item.state===0){const bar=document.createElement('div');bar.className='bar';const fill=document.createElement('span');fill.style.width=ratio+'%';bar.append(fill);row.append(bar)}
+          const actions=document.createElement('div');actions.className='actions';
+          const action=document.createElement('button');
+          if(item.state===0){action.textContent=text.cancel;action.onclick=()=>send('cancel:'+item.id)}
+          else {action.textContent=text.folder;action.disabled=!item.path;action.onclick=()=>send('show-folder:'+item.id)}
+          actions.append(action);row.append(actions);list.append(row);
+        }
+      };
+      document.querySelector('#close').onclick=()=>send('close');
+      document.querySelector('#clear').onclick=()=>send('clear-finished');
+      __INITIAL_DOWNLOADS__
+    })();
+  </script>
+</body>
+</html>

@@ -112,6 +112,10 @@
     .more-button { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0; border-radius: 8px; color: #b8b8b8; }
     .more-button svg { width: 20px; height: 20px; }
     .more-button[aria-expanded="true"] { color: #fff; background: #303030; }
+    .downloads-button { position: relative; display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0; color: #b8b8b8; }
+    .downloads-button svg { width: 19px; height: 19px; }
+    .downloads-button:hover { color: #fff; background: #303030; }
+    .download-badge { position: absolute; top: 0; right: 0; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 8px; color: #111; background: #75d1ba; font: 10px/14px "Segoe UI",sans-serif; text-align: center; }
     .memory-chip { gap: 8px; padding: 0 9px; border: 0; background: transparent; color: #ddd; font-size: 11px; font-variant-numeric: tabular-nums; }
     .memory-chip:hover, .memory-chip:focus-visible { background: #242424; }
     .metric { display: inline-flex; align-items: baseline; gap: 4px; }
@@ -146,6 +150,10 @@
       <div class="address-space"></div>
       <button id="more-settings" class="more-button" type="button" aria-expanded="false" data-i18n-title="settings" data-i18n-label="settings">
         <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg>
+      </button>
+      <button id="downloads-button" class="downloads-button" type="button" data-i18n-title="downloads" data-i18n-label="downloads">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>
+        <span id="download-badge" class="download-badge" hidden></span>
       </button>
       <div id="memory" class="memory-chip" tabindex="0">
         <span class="metric"><span class="metric-label">RAM</span><span id="ram-value">—</span></span>
@@ -244,6 +252,13 @@
     window.setCloseShortcut = value => { closeShortcut = !!value; };
     const settingsButton = document.querySelector('#more-settings');
     settingsButton.onclick = () => send('settings');
+    document.querySelector('#downloads-button').onclick = () => send('downloads');
+    window.setDownloadCount = count => {
+      const badge = document.querySelector('#download-badge');
+      const value = Math.max(0, Number(count) || 0);
+      badge.hidden = value === 0;
+      badge.textContent = value > 99 ? '99+' : String(value);
+    };
     window.setSettingsOpen = open => settingsButton.setAttribute('aria-expanded', String(!!open));
     let focusEnabled = __FOCUS_ENABLED__;
     window.setFocusEnabled = enabled => { focusEnabled = !!enabled; };
@@ -408,6 +423,7 @@
       }
       if (event.ctrlKey && event.key.toLowerCase() === 'l') { event.preventDefault(); address.focus(); address.select(); }
       if (event.ctrlKey && event.key.toLowerCase() === 'r') { event.preventDefault(); send('reload'); }
+      if (event.ctrlKey && event.key.toLowerCase() === 'j') { event.preventDefault(); send('downloads'); }
       if (event.ctrlKey && event.key.toLowerCase() === 't') { event.preventDefault(); send('new'); }
       if (event.ctrlKey && event.key.toLowerCase() === 'w') { event.preventDefault(); send('close'); }
       if (event.altKey && event.key === 'ArrowLeft') { event.preventDefault(); send('back'); }
