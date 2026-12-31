@@ -3,6 +3,7 @@ param(
     [int]$Seconds = 12,
     [int]$IntervalSeconds = 1,
     [switch]$Benchmark,
+    [string]$SessionFile = "",
     [string]$Output = "target/perf-sample.json"
 )
 $ErrorActionPreference = "Stop"
@@ -39,6 +40,11 @@ public static class ProcessSnapshot {
 $executablePath = (Resolve-Path -LiteralPath $Executable).Path
 $testData = Join-Path (Get-Location) ("target/perf-test-data-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $testData | Out-Null
+if ($SessionFile) {
+    $sessionDirectory = Join-Path $testData "EliteBrowser"
+    New-Item -ItemType Directory -Force -Path $sessionDirectory | Out-Null
+    Copy-Item -LiteralPath $SessionFile -Destination (Join-Path $sessionDirectory "session.txt")
+}
 $previousLocalAppData = $env:LOCALAPPDATA
 $previousBenchmarkLog = $env:ELITE_BENCHMARK_LOG
 try {

@@ -42,15 +42,9 @@ function initializeTabBar() {
     }
   };
   spacer.onpointerup = spacer.onpointercancel = () => { dragStart = null; };
-  const minimize = document.createElement('button');
-  minimize.className = 'window-control'; minimize.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10h12"/></svg>'; minimize.onclick = () => send('minimize');
-  const maximize = document.createElement('button');
-  maximize.className = 'window-control'; maximize.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="1.5"/></svg>'; maximize.onclick = () => send('maximize');
-  const exit = document.createElement('button');
-  exit.className = 'window-control'; exit.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>'; exit.onclick = () => send('window-close');
-  tabBar.append(homeNode, stripNode, add, spacer, minimize, maximize, exit);
+  tabBar.append(homeNode, stripNode, add, spacer);
   new ResizeObserver(() => layoutTabs()).observe(tabBar);
-  return { add, minimize, maximize, exit };
+  return { add };
 }
 
 function createTabNode() {
@@ -75,6 +69,14 @@ function createTabNode() {
 }
 
 function updateTabIcon(record, item) {
+  if (item.address === 'elite://history') {
+    if (record.iconKey === 'history') return;
+    const icon = record.icon;
+    record.iconKey = 'history';
+    icon.className = 'tab-icon brand-mark';
+    icon.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a7 7 0 1 1 2 6M3 5v4h4m3-4v5l3 2"/></svg>';
+    return;
+  }
   let mark = brandIcon(item.address);
   if (!mark && (!item.address || item.address.startsWith('elite://') || item.address === 'about:blank')) {
     const title = (item.title || '').trim().toLowerCase();
@@ -120,9 +122,7 @@ window.renderTabs = (names, activeIndex) => {
   homeNode.title = t('home');
   homeNode.setAttribute('aria-label', t('home'));
   tabControls.add.title = t('newTabAction');
-  tabControls.minimize.title = t('minimize');
-  tabControls.maximize.title = t('maximize');
-  tabControls.exit.title = t('closeWindow');
+  tabControls.add.textContent = '+';
 
   const visible = names.map((item, index) => ({ item, index })).filter(({ item }) => !item.home);
   const ids = new Set(visible.map(({ item }) => item.id));
@@ -138,7 +138,7 @@ window.renderTabs = (names, activeIndex) => {
     record.item = item;
     const classes = 'tab-item ' + (item.keepAwake ? 'awake' : 'asleep') + (index === activeIndex ? ' active' : '');
     if (record.node.className !== classes) record.node.className = classes;
-    const title = item.address === 'elite://newtab' ? t('newTab') : item.title;
+    const title = item.address === 'elite://newtab' || item.address === 'about:blank' ? t('newTab') : item.title;
     record.node.title = title;
     if (record.select.textContent !== title) record.select.textContent = title;
     record.select.title = title;

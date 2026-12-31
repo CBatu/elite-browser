@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr" data-i18n-document="settings">
+<html data-theme="__THEME__" lang="tr" data-i18n-document="settings">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,7 @@
     html { background: transparent; }
     body {
       margin: 0; min-height: 100vh; color: #f0f0f2;
-      background: linear-gradient(155deg, rgba(43,43,48,.90), rgba(20,20,24,.84));
+      background: linear-gradient(155deg, rgba(43,43,48,.66), rgba(20,20,24,.64));
       border-left: 1px solid #ffffff24;
     }
     main { padding: 22px 17px; }
@@ -45,6 +45,7 @@
       background: #ffffff08; cursor: pointer;
     }
     .mode-card:hover { background: #ffffff12; border-color: #ffffff38; }
+    .mode-card.disabled { filter: brightness(.42); opacity: .62; cursor: not-allowed; pointer-events: none; }
     .mode-card:has(input:checked) { border-color: #55b6a0; background: #55b6a016; }
     .mode-card:focus-within { outline: 2px solid #81cbb9; outline-offset: 2px; }
     .mode-card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -59,6 +60,21 @@
     .mode-preview.scrolling { gap: 3px; padding: 5px 3px; }
     .mode-preview.scrolling i { flex: 0 0 23px; }
     .mode-preview .preview-arrow { flex: 0 0 auto; color: #a8b4b0; font-size: 12px; line-height: 1; }
+    .mode-preview.vertical-draw, .mode-preview.float-draw { height: 64px; position: relative; overflow: hidden; background: #1118; }
+    .vertical-draw::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: 22px; border-radius: 4px; background: #35383d; border: 1px solid #55b6a0; }
+    .vertical-draw i { position: absolute; left: 8px; width: 14px; height: 5px; border-radius: 2px; background: #aaa; }
+    .vertical-draw i:nth-child(1) { top: 13px; background: #70c4ae; } .vertical-draw i:nth-child(2) { top: 24px; } .vertical-draw i:nth-child(3) { top: 35px; } .vertical-draw i:nth-child(4) { top: 46px; }
+    .vertical-draw b { position: absolute; left: 38px; top: 29px; width: 33px; height: 2px; background: #777; }
+    .float-draw::before { content: ''; position: absolute; inset: 11px 17px; border: 1px solid #55b6a0; border-radius: 6px; background: #25282d; box-shadow: 0 3px 9px #0007; }
+    .float-draw i { position: absolute; left: 25px; width: 42px; height: 5px; border-radius: 2px; background: #aaa; z-index: 1; }
+    .float-draw i:nth-child(1) { top: 21px; background: #70c4ae; } .float-draw i:nth-child(2) { top: 31px; } .float-draw i:nth-child(3) { top: 41px; }
+    .float-draw b { position: absolute; right: 11px; bottom: 5px; z-index: 1; color: #888; font-size: 12px; }
+    .top-draw { height: 64px; position: relative; background: linear-gradient(#25282d 0 30px, #17191d 30px); }
+    .top-draw i { position: absolute; top: 10px; height: 14px; border-radius: 3px; background: #555a60; }
+    .top-draw i:nth-child(1) { left: 7px; width: 34px; background: #70c4ae; }
+    .top-draw i:nth-child(2) { left: 44px; width: 28px; }
+    .top-draw i:nth-child(3) { left: 75px; width: 24px; }
+    .top-draw b { position: absolute; right: 8px; top: 9px; width: 16px; height: 16px; border-radius: 3px; background: #6c7075; }
     .mode-preview.scrolling i { animation: preview-tab 2.4s step-end infinite; }
     .mode-preview.scrolling i:nth-of-type(2) { animation-delay: -1.6s; }
     .mode-preview.scrolling i:nth-of-type(3) { animation-delay: -.8s; }
@@ -78,10 +94,23 @@
     button:hover { background: #ffffff20; }
     #close-panel { margin: 0; font-size: 19px; line-height: 1; }
     #status { margin-top: 10px; color: #a9d7ca; }
+    .theme-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .theme-card { display: grid; gap: 7px; padding: 9px; border: 1px solid #8885; border-radius: 9px; cursor: pointer; }
+    .theme-card:has(input:checked) { border-color: #55b6a0; box-shadow: 0 0 0 1px #55b6a0; }
+    .theme-card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .theme-card:focus-within { outline: 2px solid #55b6a0; outline-offset: 2px; }
+    .theme-preview { height: 36px; border-radius: 5px; border: 1px solid #8885; background: #242424; padding: 5px; }
+    .theme-preview::before { content: ''; display: block; height: 5px; border-radius: 3px; background: #666; }
+    .theme-preview.light { background: #f0f2f4; }
+    .theme-preview.light::before { background: #aab3bd; }
+    .theme-name { font-size: 12px; font-weight: 600; }
+    #open-history { width: 100%; text-align: left; }
     [hidden] { display: none !important; }
   </style>
+  <style>__THEME_CSS__</style>
+  <script>window.setTheme = theme => { document.documentElement.dataset.theme = theme; };</script>
 </head>
-<body>
+<body class="settings-panel">
   <main>
     <header>
       <div class="heading">
@@ -90,6 +119,18 @@
       </div>
       <button id="close-panel" data-i18n-label="close" data-i18n-title="close">×</button>
     </header>
+    <section>
+      <h2 data-i18n="appearance">Görünüm</h2>
+      <p data-i18n="appearanceInfo">Tarayıcı arayüzünün renk temasını seç.</p>
+      <div class="theme-options" role="radiogroup" data-i18n-label="appearance">
+        <label class="theme-card"><input type="radio" name="theme" value="dark"><span class="theme-preview"></span><span class="theme-name" data-i18n="darkMode">Koyu mod</span></label>
+        <label class="theme-card"><input type="radio" name="theme" value="light"><span class="theme-preview light"></span><span class="theme-name" data-i18n="lightMode">Açık mod</span></label>
+      </div>
+    </section>
+    <section>
+      <h2 data-i18n="siteHistory">Site geçmişi</h2>
+      <button id="open-history" data-i18n="openHistory">Geçmiş sekmesini aç</button>
+    </section>
     <section>
       <h2 data-i18n="language">Dil</h2>
       <p data-i18n="languageInfo">Tarayıcı arayüzünün dilini seç.</p>
@@ -101,26 +142,40 @@
       </select>
     </section>
     <section>
-      <h2 data-i18n="tabLayout">Sekme düzeni</h2>
-      <p data-i18n="tabLayoutInfo">Çok sekme açıldığında üst çubuğun davranışını seç.</p>
+      <h2 data-i18n="tabStyle">Sekme görünümü</h2>
+      <p data-i18n="tabStyleInfo">Dikey sabit şerit veya üst sekme çubuğu seç.</p>
       <div class="mode-options" role="radiogroup" data-i18n-label="tabLayout">
         <label class="mode-card">
-          <input type="radio" name="tab-mode" value="fit">
-          <span class="mode-preview fitting" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="mode-name" data-i18n="fit">Sığdır</span>
-          <span class="mode-description" data-i18n="fitInfo">Sekmeler alana sığar.</span>
+          <input type="radio" name="tab-mode" value="top">
+          <span class="mode-preview top-draw" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+          <span class="mode-name" data-i18n="topTabs">Üst sekme çubuğu</span>
+          <span class="mode-description" data-i18n="topTabsInfo">Önceki yatay sekme düzenini kullan.</span>
         </label>
         <label class="mode-card">
-          <input type="radio" name="tab-mode" value="scroll">
-          <span class="mode-preview scrolling" aria-hidden="true"><b class="preview-arrow">‹</b><i></i><i></i><i></i><b class="preview-arrow">›</b></span>
-          <span class="mode-name" data-i18n="scroll">Kaydır</span>
-          <span class="mode-description" data-i18n="scrollInfo">Sabit genişlikte gezin.</span>
+          <input type="radio" name="tab-mode" value="vertical">
+          <span class="mode-preview vertical-draw" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>
+          <span class="mode-name" data-i18n="verticalTabs">Dikey sekmeler</span>
+          <span class="mode-description" data-i18n="verticalTabsInfo">Sekmeler solda sütun halinde görünür; üst düğmeyle katlanır.</span>
+        </label>
+        <label class="mode-card disabled" aria-disabled="true" data-i18n-title="floatingDisabled">
+          <input type="radio" name="tab-mode" value="floating" disabled>
+          <span class="mode-preview float-draw" aria-hidden="true"><i></i><i></i><i></i><b>⋮</b></span>
+          <span class="mode-name" data-i18n="floatingTabs">Taşınabilir pencere</span>
+          <span class="mode-description" data-i18n="floatingDisabled">Şimdilik kullanılamıyor.</span>
         </label>
       </div>
     </section>
     <section class="setting">
       <div><h2 data-i18n="addSite">Site ekle</h2><p data-i18n="addShortcut">Yeni sekmede kısayol ekleme kartını göster.</p></div>
       <input id="show-add" type="checkbox" data-i18n-label="addSite">
+    </section>
+    <section class="setting">
+      <div><h2 data-i18n="closeAllTabs">Tüm sekmeleri kapat</h2><p data-i18n="closeShortcutInfo">Shift + D ile sekmeleri kapatmadan önce onay iste. Ana sayfa açık kalır.</p><span class="shortcut-hint"><kbd>Shift + D</kbd></span></div>
+      <input id="close-all-setting" type="checkbox" data-i18n-label="closeAllTabs">
+    </section>
+    <section class="setting">
+      <div><h2 data-i18n="customizeToolbar">Arayüzü özelleştir</h2><p data-i18n="customizeToolbarInfo">Sekmeleri ve arama çubuğunu sürükleyerek konumlarını, aralarındaki boşluğu ve arama genişliğini ayarla.</p></div>
+      <input id="customize-toolbar" type="checkbox" data-i18n-label="customizeToolbar">
     </section>
     <section class="setting">
       <div>
@@ -167,11 +222,13 @@
       </div>
     </section>
     <section>
-      <h2 data-i18n="history">Geçmişi temizle</h2>
-      <p data-i18n="historyInfo">Açık sekmeler ve kısayollar korunur. Site hesaplarının geçmişi ayrıca yönetilir.</p>
-      <button id="clear" data-i18n="history">Geçmişi temizle</button>
-      <button id="confirm" data-i18n="confirm" hidden>Silmeyi onayla</button>
-      <button id="cancel" data-i18n="cancel" hidden>Vazgeç</button>
+      <h2 data-i18n="allData">Tüm tarama verilerini sil</h2>
+      <div class="all-data-actions">
+        <p data-i18n="allDataInfo">Çerezler ve site verileri dahil tüm tarama verilerini sil.</p>
+        <button id="clear-all" data-i18n="allData">Tüm tarama verilerini sil</button>
+        <button id="confirm-all" data-i18n="confirmAll" hidden>Her şeyi sil</button>
+        <button id="cancel-all" data-i18n="cancel" hidden>Vazgeç</button>
+      </div>
       <p id="status" role="status"></p>
     </section>
   </main>
@@ -179,6 +236,11 @@
   <script>
     const token = '__ELITE_TOKEN__';
     const send = action => window.ipc.postMessage(token + '|' + action);
+    document.querySelectorAll('input[name="theme"]').forEach(input => {
+      input.checked = input.value === '__THEME__';
+      input.onchange = () => { if (input.checked) { window.setTheme(input.value); send('theme:' + input.value); } };
+    });
+    document.querySelector('#open-history').onclick = () => send('open-history-page');
     const add = document.querySelector('#show-add');
     const language = document.querySelector('#language');
     add.checked = __SHOW_ADD__;
@@ -201,18 +263,25 @@
     });
     language.onchange = () => { window.setLanguage(language.value); send('language:' + language.value); };
     add.onchange = () => send('show-add:' + Number(add.checked));
+    const closeAllSetting = document.querySelector('#close-all-setting');
+    closeAllSetting.checked = __CLOSE_SHORTCUT__;
+    closeAllSetting.onchange = () => send('close-all-setting:' + Number(closeAllSetting.checked));
+    const customizeToolbar = document.querySelector('#customize-toolbar');
+    customizeToolbar.checked = __CUSTOMIZE_TOOLBAR__;
+    customizeToolbar.onchange = () => send('customize-toolbar:' + Number(customizeToolbar.checked));
     document.querySelector('#close-panel').onclick = () => send('close-panel');
-    const clear = document.querySelector('#clear');
-    const confirm = document.querySelector('#confirm');
-    const cancel = document.querySelector('#cancel');
     const status = document.querySelector('#status');
     let statusKey = '';
-    function confirmMode(on) { clear.hidden = on; confirm.hidden = !on; cancel.hidden = !on; }
-    clear.onclick = () => confirmMode(true);
-    cancel.onclick = () => confirmMode(false);
-    confirm.onclick = () => { confirmMode(false); statusKey = 'clearing'; status.textContent = t(statusKey); send('clear-browsing-data'); };
+    const clearAll = document.querySelector('#clear-all');
+    const confirmAll = document.querySelector('#confirm-all');
+    const cancelAll = document.querySelector('#cancel-all');
+    const allMode = on => { clearAll.hidden = on; confirmAll.hidden = !on; cancelAll.hidden = !on; };
+    clearAll.onclick = () => allMode(true);
+    cancelAll.onclick = () => allMode(false);
+    confirmAll.onclick = () => { allMode(false); statusKey = 'clearing'; status.textContent = t(statusKey); send('clear-browsing-data'); };
     window.dataClearResult = success => {
-      statusKey = success ? 'cleared' : 'clearFailed'; status.textContent = t(statusKey);
+      statusKey = success ? 'allCleared' : 'allClearFailed';
+      status.textContent = t(statusKey);
     };
     window.onLanguageChanged = () => { language.value = currentLanguage; if (statusKey) status.textContent = t(statusKey); };
   </script>

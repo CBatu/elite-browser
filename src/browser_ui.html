@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html data-theme="__THEME__" lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
     :root { color-scheme: dark; font-family: "Segoe UI", Arial, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; color: #ddd; background: #111; }
-    .shell { height: 94px; padding: 6px 10px 8px; border-bottom: 1px solid #303030; background: #151515; }
+    .shell { position: relative; height: 94px; padding: 6px 10px 8px; border-bottom: 1px solid #303030; background: #151515; }
     .tabs, .row { display: flex; align-items: center; gap: 6px; }
     .tabs { height: 32px; overflow: hidden; }
     button, input { font: inherit; }
@@ -23,9 +23,14 @@
     .tab-lock, .tab-close { display: grid; place-items: center; width: 21px; height: 21px; flex: 0 0 21px; padding: 0; color: #999; }
     .tab-close { font-size: 15px; }
     .plus, .nav, .window-control { width: 28px; height: 28px; padding: 0; font-size: 17px; flex: 0 0 auto; }
+    .plus { width: auto; min-width: 28px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
     .spacer { flex: 1; height: 100%; min-width: 8px; }
     .settings { height: 28px; padding: 0 10px; font-size: 12px; border: 1px solid #393939; background: #202020; white-space: nowrap; }
     .window-control { font-size: 13px; }
+    .window-actions { position: absolute; z-index: 10; top: 6px; right: 10px; display: flex; gap: 3px; }
+    .window-actions button { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border-radius: 5px; color: #bcbcbc; }
+    .window-actions svg { width: 15px; height: 15px; }
+    .window-actions #window-close:hover { color: white; background: #823b3b; }
     .row { height: 37px; margin-top: 6px; gap: 7px; }
     .address-wrap { display: flex; align-items: center; flex: 1; min-width: 60px; height: 35px; padding: 0 12px; border-radius: 10px; background: #222; border: 1px solid #383838; }
     .address-wrap:focus-within { border-color: #777; }
@@ -36,7 +41,7 @@
     #notice { position: absolute; top: 40px; right: 12px; z-index: 5; padding: 12px 24px; background: #252525; border: 1px solid #494949; border-radius: 9px; box-shadow: 0 5px 15px #0008; font-size: 14px; }
     @media (max-width: 560px) { .memory-chip { padding: 0 4px; font-size: 10px; } .row { gap: 3px; } }
     .shell { background: #171717; border-bottom-color: #343434; }
-    .tabs { overflow: hidden; min-width: 0; width: 100%; }
+    .tabs { overflow: hidden; min-width: 0; width: 100%; padding-right: 94px; }
     .tab-strip { position: relative; display: flex; align-items: center; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
     .tab-strip::-webkit-scrollbar { display: none; }
     .tab-item { flex: 0 0 170px; border: 1px solid #303030; background: #1e1e1e; }
@@ -65,6 +70,22 @@
     .address-search { display: grid; place-items: center; width: 28px; height: 28px; padding: 4px; flex: 0 0 28px; color: #bbb; }
     .address-search svg { width: 20px; height: 20px; }
     .address-wrap { gap: 8px; padding-left: 7px; }
+    .address-wrap { padding-right: 3px; }
+    .address-wrap.resized { flex: 0 1 var(--address-width); }
+    .address-space { flex: 0 0 0; min-width: 0; }
+    .address-wrap.resized + .address-space { flex: 1 1 0; }
+    .address-resize { flex: 0 0 12px; height: 25px; display: grid; place-items: center; cursor: ew-resize; touch-action: none; border-radius: 4px; color: #888; }
+    .address-resize::before { content: ''; width: 4px; height: 13px; border-left: 1px solid currentColor; border-right: 1px solid currentColor; }
+    .address-resize:hover, .address-resize.dragging { color: #55b6a0; }
+    .shell { padding-top: calc(3px + var(--toolbar-top, 0px)); }
+    .shell:not(.customizing) .tabs { margin-bottom: var(--toolbar-gap, 0px); }
+    .shell.customizing { gap: 0; }
+    .toolbar-move, .toolbar-gap { display: none; flex: none; position: relative; cursor: ns-resize; touch-action: none; }
+    .shell.customizing .toolbar-move { display: block; height: 8px; }
+    .shell.customizing .toolbar-gap { display: block; height: calc(11px + var(--toolbar-gap, 0px)); }
+    .toolbar-move::before, .toolbar-gap::before { content: ''; position: absolute; top: 3px; left: 50%; transform: translateX(-50%); width: 34px; height: 2px; border-radius: 3px; background: #777; }
+    .toolbar-move:hover::before, .toolbar-gap:hover::before { background: #55b6a0; }
+    .shell:not(.customizing) .address-resize { display: none; }
     .tab-icon { position: relative; flex: 0 0 20px; width: 20px; height: 20px; overflow: hidden; contain: strict; }
     .tab-icon img, .tab-icon svg { display: block; max-width: 100%; max-height: 100%; }
     .tab-item { overflow: hidden; }
@@ -72,8 +93,15 @@
     .home-tab[hidden] { display: none; }
     .tabs.fit .tab-strip { flex: 0 1 auto; overflow: hidden; }
     .tabs.fit .tab-item { flex: 0 1 170px; min-width: 0; container-type: inline-size; overflow: hidden; }
+    .tabs.top .tab-strip { flex: 0 1 auto; overflow: hidden; }
+    .tabs.top .tab-item { flex: 0 1 170px; min-width: 0; container-type: inline-size; overflow: hidden; }
     .tabs.scroll .tab-strip { flex: 0 1 auto; overflow-x: auto; }
     .tabs.scroll .tab-item { flex: 0 0 170px; }
+    body.vertical-mode .tabs, body.floating-mode .tabs { visibility: hidden; }
+    body.vertical-mode .row { margin-left: 232px; }
+    body.vertical-mode.rail-collapsed .row { margin-left: 54px; }
+    body.vertical-mode .row .address-wrap { position: absolute; z-index: 2; top: 4px; left: 232px; right: 102px; height: 32px; }
+    body.vertical-mode.rail-collapsed .row .address-wrap { left: 54px; }
     @container (max-width: 88px) { .tab-lock { display: none; } }
     @container (max-width: 55px) { .tab-close { display: none; } }
     @container (max-width: 26px) { .tab-icon { display: none; } }
@@ -91,10 +119,19 @@
     .metric-divider { height: 13px; width: 1px; background: #383838; }
     @media (max-width: 560px) { .memory-chip { gap: 4px; padding: 0 3px; } .metric { gap: 2px; } }
   </style>
+<style>__THEME_CSS__</style>
+  <script>window.setTheme = theme => { document.documentElement.dataset.theme = theme; };</script>
 </head>
 <body>
   <div class="shell">
+    <div class="toolbar-move" data-i18n-title="moveToolbar"></div>
     <div id="tabs" class="tabs"></div>
+    <div class="window-actions" aria-label="Window controls">
+      <button id="window-minimize" type="button" data-i18n-title="minimize" data-i18n-label="minimize"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+      <button id="window-maximize" type="button" data-i18n-title="maximize" data-i18n-label="maximize"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="1.5"/></svg></button>
+      <button id="window-close" type="button" data-i18n-title="closeWindow" data-i18n-label="closeWindow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+    </div>
+    <div class="toolbar-gap" data-i18n-title="adjustToolbarGap"></div>
     <div class="row">
       <button class="nav" id="back" data-i18n-title="back" data-i18n-label="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
       <button class="nav" id="forward" data-i18n-title="forward" data-i18n-label="forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
@@ -104,7 +141,9 @@
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
         </button>
         <input id="address" spellcheck="false" autocomplete="off" data-i18n-label="address" data-i18n-placeholder="addressHint">
+        <div id="address-resize" class="address-resize" role="separator" tabindex="0" aria-orientation="vertical" data-i18n-label="resizeSearch" data-i18n-title="resizeSearch"></div>
       </div>
+      <div class="address-space"></div>
       <button id="more-settings" class="more-button" type="button" aria-expanded="false" data-i18n-title="settings" data-i18n-label="settings">
         <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg>
       </button>
@@ -122,6 +161,87 @@
   <script>
     const send = message => window.ipc.postMessage(message);
     const address = document.querySelector('#address');
+    const addressWrap = document.querySelector('.address-wrap');
+    const resizeHandle = document.querySelector('#address-resize');
+    function setSearchWidth(width) {
+      addressWrap.classList.toggle('resized', width > 0);
+      addressWrap.style.setProperty('--address-width', width + 'px');
+    }
+    setSearchWidth(__SEARCH_WIDTH__);
+    let resizeStart = null;
+    const resizeTo = width => {
+      const row = addressWrap.parentElement;
+      const max = Math.max(110, row.clientWidth - [...row.children].filter(el => el !== addressWrap && !el.classList.contains('address-space')).reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) - 6 * (parseFloat(getComputedStyle(row).gap) || 0));
+      const value = Math.round(Math.min(4000, max, Math.max(110, width)));
+      setSearchWidth(value);
+      return value;
+    };
+    resizeHandle.onpointerdown = event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      resizeStart = { x: event.clientX, width: addressWrap.getBoundingClientRect().width };
+      resizeHandle.setPointerCapture(event.pointerId);
+      resizeHandle.classList.add('dragging');
+    };
+    resizeHandle.onpointermove = event => {
+      if (resizeStart) resizeTo(resizeStart.width + event.clientX - resizeStart.x);
+    };
+    const finishResize = () => {
+      if (!resizeStart) return;
+      resizeStart = null; resizeHandle.classList.remove('dragging');
+      send('search-width:' + Math.round(addressWrap.getBoundingClientRect().width));
+    };
+    resizeHandle.onpointerup = resizeHandle.onpointercancel = finishResize;
+    resizeHandle.ondblclick = () => { setSearchWidth(0); send('search-width:0'); };
+    resizeHandle.onkeydown = event => {
+      if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      send('search-width:' + resizeTo(addressWrap.getBoundingClientRect().width + (event.key === 'ArrowLeft' ? -16 : 16)));
+    };
+    const shell = document.querySelector('.shell');
+    let toolbarTop = __TOOLBAR_TOP__, toolbarGap = __TOOLBAR_GAP__;
+    function applyToolbarLayout() {
+      shell.style.setProperty('--toolbar-top', toolbarTop + 'px');
+      shell.style.setProperty('--toolbar-gap', toolbarGap + 'px');
+    }
+    window.setToolbarCustomization = enabled => { shell.classList.toggle('customizing', !!enabled); };
+    window.setToolbarCustomization(__CUSTOMIZE_TOOLBAR__);
+    applyToolbarLayout();
+    let layoutFrame = 0;
+    const reportLayout = save => {
+      if (layoutFrame) cancelAnimationFrame(layoutFrame);
+      layoutFrame = 0;
+      send('toolbar-layout:' + toolbarTop + ':' + toolbarGap + ':' + Number(save));
+    };
+    const previewLayout = () => {
+      if (!layoutFrame) layoutFrame = requestAnimationFrame(() => reportLayout(false));
+    };
+    for (const [selector, property, limit] of [['.toolbar-move','top',160], ['.toolbar-gap','gap',100]]) {
+      const handle = document.querySelector(selector);
+      let start = null;
+      handle.onpointerdown = event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        start = { y: event.clientY, value: property === 'top' ? toolbarTop : toolbarGap };
+        handle.setPointerCapture(event.pointerId);
+      };
+      handle.onpointermove = event => {
+        if (!start) return;
+        const value = Math.max(0, Math.min(limit, Math.round(start.value + event.clientY - start.y)));
+        if (property === 'top') toolbarTop = value; else toolbarGap = value;
+        applyToolbarLayout(); previewLayout();
+      };
+      handle.onpointerup = handle.onpointercancel = () => {
+        if (!start) return;
+        start = null; reportLayout(true);
+      };
+      handle.ondblclick = () => {
+        if (property === 'top') toolbarTop = 0; else toolbarGap = 0;
+        applyToolbarLayout(); reportLayout(true);
+      };
+    }
+    let closeShortcut = __CLOSE_SHORTCUT__;
+    window.setCloseShortcut = value => { closeShortcut = !!value; };
     const settingsButton = document.querySelector('#more-settings');
     settingsButton.onclick = () => send('settings');
     window.setSettingsOpen = open => settingsButton.setAttribute('aria-expanded', String(!!open));
@@ -143,6 +263,9 @@
     document.querySelector('#back').onclick = () => send('back');
     document.querySelector('#forward').onclick = () => send('forward');
     document.querySelector('#reload').onclick = () => send('reload');
+    document.querySelector('#window-minimize').onclick = () => send('minimize');
+    document.querySelector('#window-maximize').onclick = () => send('maximize');
+    document.querySelector('#window-close').onclick = () => send('window-close');
     document.querySelector('.shell').addEventListener('dblclick', event => {
       if (event.target.matches('.shell, .tabs, .spacer, .tab-strip')) send('maximize');
     });
@@ -151,6 +274,8 @@
     let previousActive = -1;
     let renderedNames = [], renderedActive = 0;
     let tabMode = '__TAB_MODE__';
+    document.body.classList.toggle('vertical-mode', tabMode === 'vertical');
+    document.body.classList.toggle('floating-mode', tabMode === 'floating');
     const tabBar = document.querySelector('#tabs');
     const tabContext = document.querySelector('#tab-context');
     const addTabButton = document.querySelector('#add-tab-shortcut');
@@ -211,13 +336,15 @@
       if (next !== current) send('switch:' + next);
     }, { passive: false });
     window.setTabMode = mode => {
-      if (!['fit', 'scroll'].includes(mode)) return;
+      if (!['top', 'vertical', 'floating'].includes(mode)) return;
       tabMode = mode;
-      tabBar.classList.remove('fit', 'scroll');
+      tabBar.classList.remove('top', 'vertical', 'floating');
       tabBar.classList.add(mode);
-      previousActive = -1;
-      window.renderTabs(renderedNames, renderedActive);
+      document.body.classList.toggle('vertical-mode', mode === 'vertical');
+      document.body.classList.toggle('floating-mode', mode === 'floating');
+      if (mode !== 'vertical') document.body.classList.remove('rail-collapsed');
     };
+    window.setTabPanelCollapsed = collapsed => document.body.classList.toggle('rail-collapsed', !!collapsed);
     __TAB_RENDERER__
     window.onLanguageChanged = () => window.renderTabs(renderedNames, renderedActive);
     window.setAddress = (value, force = false) => {
@@ -268,6 +395,13 @@
     window.renderTabs([{id:0, title:'Home', home:true, keepAwake:false}], 0);
     window.setAddress('');
     window.addEventListener('keydown', event => {
+      const editing = event.target?.closest?.('input,textarea,select,[contenteditable=true]');
+      if (!__NATIVE_PANEL_SHORTCUT__ && tabMode === 'floating' && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && !editing && event.key.toLowerCase() === 'y') {
+        event.preventDefault(); send('panel-toggle'); return;
+      }
+      if (closeShortcut && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !editing && event.key.toLowerCase() === 'd') {
+        event.preventDefault(); if (!event.repeat) send('close-all'); return;
+      }
       if (focusEnabled && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey &&
           document.activeElement !== address && ['f', 'l'].includes(event.key.toLowerCase())) {
         event.preventDefault(); send('focus-tunnel'); return;

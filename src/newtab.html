@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr" data-i18n-document="newTab">
+<html data-theme="__THEME__" lang="tr" data-i18n-document="newTab">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -55,6 +55,8 @@
     #error { color: #ddd; font-size: 12px; }
     @media (max-width: 420px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
+<style>__THEME_CSS__</style>
+  <script>window.setTheme = theme => { document.documentElement.dataset.theme = theme; };</script>
 </head>
 <body>
   <main class="page">
@@ -188,7 +190,10 @@
     window.setShowAdd = value => { showAdd = value; render(); };
     window.onLanguageChanged = () => { render(); updateDate(); };
     render(); updateDate(); setInterval(updateDate, 30000);
-    requestAnimationFrame(() => requestAnimationFrame(() => send('ready')));
+    let readySent = false;
+    const signalReady = () => { if (!readySent) { readySent = true; send('ready'); } };
+    requestAnimationFrame(() => requestAnimationFrame(signalReady));
+    setTimeout(signalReady, 150);
   </script>
 </body>
 </html>

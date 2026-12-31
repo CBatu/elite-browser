@@ -43,6 +43,29 @@ pub fn start(proxy: EventLoopProxy<UserEvent>) {
         };
         thread::sleep(Duration::from_secs(3));
         mark("empty");
+        if std::env::var_os("ELITE_BENCHMARK_TAB_CONTROLS").is_some() {
+            send(UserEvent::NewTab(format!(
+                "http://127.0.0.1:{port}/foreground"
+            )));
+            thread::sleep(Duration::from_secs(2));
+            send(UserEvent::NewBackgroundTab(format!(
+                "http://127.0.0.1:{port}/background"
+            )));
+            thread::sleep(Duration::from_secs(2));
+            mark("tab-controls-tested");
+            mark("tab-controls-complete");
+            return;
+        }
+        if std::env::var_os("ELITE_BENCHMARK_HISTORY").is_some() {
+            send(UserEvent::OpenHistoryPage);
+            thread::sleep(Duration::from_secs(2));
+            send(UserEvent::SetTheme(crate::state::Theme::Light));
+            send(UserEvent::SetSaveHistory(false));
+            thread::sleep(Duration::from_secs(2));
+            send(UserEvent::SetSaveHistory(true));
+            mark("history-theme-and-toggle");
+            return;
+        }
         send(UserEvent::NewTab(format!("http://127.0.0.1:{port}/?tab=1")));
         thread::sleep(Duration::from_secs(3));
         mark("one-local-tab");

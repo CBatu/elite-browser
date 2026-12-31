@@ -1,0 +1,179 @@
+<!doctype html>
+<html data-theme="__THEME__" lang="tr" data-i18n-document="historyTitle">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geçmiş</title>
+<style>
+:root { font-family: "Segoe UI", Arial, sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #e8eaed; background: #17191c; }
+main { max-width: 960px; padding: 38px 28px 60px; margin: auto; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 30px; letter-spacing: -.045em; font-weight: 600; margin: 0; }
+h2 { font-size: 15px; margin: 24px 0 9px; font-weight: 600; color: #aeb5bf; }
+button, input { font: inherit; }
+button { cursor: pointer; color: inherit; border: 1px solid #ffffff24; border-radius: 9px; background: #282c31; padding: 9px 14px; }
+button:hover { background: #343a41; }
+button:focus-visible, input:focus-visible { outline: 2px solid #65bda7; outline-offset: 2px; }
+.tools { display: flex; gap: 10px; margin-top: 22px; align-items: center; flex-wrap: wrap; }
+.search { display: flex; gap: 10px; align-items: center; flex: 1 1 220px; border: 1px solid #ffffff26; border-radius: 10px; background: #22262b; padding: 0 12px; height: 42px; }
+.search svg { flex: none; color: #aeb5bf; }
+.search input { width: 100%; background: transparent; border: 0; color: inherit; outline: 0; }
+.search:focus-within { border-color: #65bda7; }
+.preference { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #bfc5cc; }
+input[type=checkbox] { accent-color: #55b6a0; width: 17px; height: 17px; }
+.group { border: 1px solid #ffffff19; border-radius: 12px; overflow: hidden; background: #202328; }
+.visit { display: flex; width: 100%; align-items: center; gap: 12px; border: 0; border-radius: 0; padding: 11px 14px; background: transparent; text-align: left; }
+.visit-item { display: flex; align-items: center; }
+.visit-item + .visit-item { border-top: 1px solid #ffffff12; }
+.visit-item .visit { flex: 1; min-width: 0; }
+.delete-visit { flex: none; display: grid; place-items: center; padding: 7px; margin-right: 9px; border: 0; background: transparent; color: #aeb5bf; }
+.delete-visit:hover { color: #ff8585; background: #b9676720; }
+.visit:hover { background: #ffffff0b; }
+.icon { position: relative; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 8px; display: grid; place-items: center; background: #ffffff12; overflow: hidden; font-size: 16px; font-weight: 600; }
+.icon img { position: absolute; inset: 5px; margin: auto; opacity: 0; }
+.icon img, .icon svg { width: 23px; height: 23px; object-fit: contain; }
+.info { min-width: 0; flex: 1; }
+.info strong, .info small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.info strong { font-size: 14px; font-weight: 600; }
+.info small, time { font-size: 12px; color: #aeb5bf; margin-top: 3px; }
+time { flex: none; }
+#empty { color: #aeb5bf; text-align: center; padding: 44px 0; }
+#confirm-box { margin-top: 15px; padding: 12px; border: 1px solid #b96767; border-radius: 10px; }
+#confirm-box p { margin: 0 0 10px; font-size: 13px; }
+#status { font-size: 13px; color: #70c7b0; }
+[hidden] { display: none !important; }
+html[data-theme=light] body { background: #edf0f3; color: #25282d; }
+html[data-theme=light] .group, html[data-theme=light] .search { background: #fafbfc; border-color: #cbd2d9; }
+html[data-theme=light] button { background: #e0e5ea; border-color: #c4ccd5; }
+html[data-theme=light] button:hover { background: #d1d9e0; }
+html[data-theme=light] .visit { background: transparent; }
+html[data-theme=light] .visit:hover { background: #e5eaf0; }
+html[data-theme=light] .visit-item + .visit-item { border-color: #d5dce2; }
+html[data-theme=light] .delete-visit { background: transparent; color: #56616d; }
+html[data-theme=light] .delete-visit:hover { color: #a32626; background: #b967671a; }
+html[data-theme=light] .icon { background: #e1e6eb; }
+html[data-theme=light] h2, html[data-theme=light] .info small, html[data-theme=light] time,
+html[data-theme=light] .preference, html[data-theme=light] #empty { color: #56616d; }
+</style>
+<script>window.setTheme = theme => { document.documentElement.dataset.theme = theme; };</script>
+</head>
+<body>
+<main>
+<header><h1 data-i18n="historyTitle">Geçmiş</h1><button id="clear" data-i18n="history">Geçmişi sil</button></header>
+<div class="tools">
+  <label class="search">
+    <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+    <input id="search" data-i18n-placeholder="historySearch" data-i18n-label="historySearch" placeholder="Geçmişte ara">
+  </label>
+  <label class="preference"><input id="no-history" type="checkbox"><span data-i18n="noHistory">Geçmişimi kaydetme</span></label>
+</div>
+<div id="confirm-box" hidden>
+  <p data-i18n="historyInfo">Ziyaret geçmişi silinir. Çerezler ve açık sekmeler korunur.</p>
+  <button id="confirm" data-i18n="confirm">Geçmişi sil</button>
+  <button id="cancel" data-i18n="cancel">Vazgeç</button>
+</div>
+<p id="status" role="status"></p>
+<div id="results"></div>
+<p id="empty" data-i18n="emptyHistory">Henüz ziyaret yok.</p>
+</main>
+<script>__I18N__</script>
+<script>__SITE_ICONS__</script>
+<script>
+const send = action => window.ipc.postMessage('__ELITE_TOKEN__|' + action);
+const decode = value => new TextDecoder().decode(Uint8Array.from(atob(value), c => c.charCodeAt(0)));
+const hex = value => new TextDecoder().decode(Uint8Array.from(value.match(/../g) || [], h => parseInt(h,16)));
+let entries = [];
+const results = document.querySelector('#results'), query = document.querySelector('#search');
+const noHistory = document.querySelector('#no-history');
+window.setHistoryEnabled = enabled => { noHistory.checked = !enabled; };
+window.setHistoryEnabled(__SAVE_HISTORY__);
+noHistory.onchange = () => send('save-history:' + Number(!noHistory.checked));
+function render() {
+  results.replaceChildren();
+  const filter = query.value.trim().toLocaleLowerCase(currentLanguage);
+  const groups = new Map();
+  entries.forEach((entry, index) => {
+    if (filter && !(entry.title + ' ' + entry.url).toLocaleLowerCase(currentLanguage).includes(filter)) return;
+    const date = new Date(entry.time * 1000);
+    const key = date.toDateString();
+    if (!groups.has(key)) groups.set(key, {date, rows: []});
+    groups.get(key).rows.push({entry, index, date});
+  });
+  for (const {date, rows} of groups.values()) {
+    const heading = document.createElement('h2');
+    heading.textContent = date.toLocaleDateString(currentLanguage, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+    const group = document.createElement('div'); group.className = 'group';
+    for (const {entry,index,date} of rows) {
+      const row = document.createElement('button'); row.className = 'visit';
+      const icon = document.createElement('span'); icon.className = 'icon';
+      let origin = '', host = '';
+      try { const url = new URL(entry.url); origin = url.origin; host = url.hostname; } catch (_) {}
+      icon.textContent = (host[0] || '?').toLocaleUpperCase(currentLanguage);
+      const mark = brandIcon(entry.url);
+      if (mark) icon.innerHTML = mark;
+      else {
+        const image = document.createElement('img'); image.alt = ''; image.loading = 'lazy';
+        image.onload = () => { image.style.opacity = '1'; icon.replaceChildren(image); };
+        const saved = /^(https?:\/\/|data:image\/)/i.test(entry.icon) ? entry.icon : '';
+        let fallback = origin ? origin + '/favicon.ico' : '';
+        image.onerror = () => { if (fallback && image.src !== fallback) { const next = fallback; fallback = ''; image.src = next; } };
+        if (saved || fallback) { icon.append(image); image.src = saved || fallback; }
+      }
+      const info = document.createElement('span'); info.className = 'info';
+      const title = document.createElement('strong'); title.textContent = entry.title || host || entry.url;
+      const address = document.createElement('small'); address.textContent = entry.url;
+      info.append(title,address);
+      const time = document.createElement('time');
+      time.textContent = date.toLocaleTimeString(currentLanguage, {hour:'2-digit',minute:'2-digit'});
+      row.append(icon,info,time);
+      row.onclick = () => send('open-history:' + index);
+      const wrapper = document.createElement('div'); wrapper.className = 'visit-item';
+      const remove = document.createElement('button'); remove.className = 'delete-visit';
+      remove.title = t('deleteVisit'); remove.setAttribute('aria-label', t('deleteVisit'));
+      remove.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
+      remove.onclick = () => {
+        const bytes = new TextEncoder().encode(entry.url);
+        const urlHex = Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+        send('delete-history:' + entry.time + ':' + urlHex);
+      };
+      wrapper.append(row,remove); group.append(wrapper);
+    }
+    results.append(heading,group);
+  }
+  document.querySelector('#empty').hidden = groups.size > 0;
+  document.querySelector('#empty').textContent = filter ? t('noHistoryResults') : t('emptyHistory');
+}
+window.setHistory = encoded => {
+  try {
+    entries = decode(encoded).split('\n').filter(Boolean).map(line => {
+      const [time,url,title,icon] = line.split('|');
+      return {time:Number(time),url:hex(url || ''),title:hex(title || ''),icon:hex(icon || '')};
+    });
+  } catch (_) { entries = []; }
+  render();
+};
+query.oninput = render;
+const box = document.querySelector('#confirm-box');
+window.historyEmpty = () => {
+  box.hidden = true;
+  document.querySelector('#status').textContent = t('nothingToDelete');
+};
+document.querySelector('#clear').onclick = () => {
+  if (!entries.length) { window.historyEmpty(); return; }
+  document.querySelector('#status').textContent = '';
+  box.hidden = false;
+};
+document.querySelector('#cancel').onclick = () => { box.hidden = true; };
+document.querySelector('#confirm').onclick = () => {
+  if (!entries.length) { window.historyEmpty(); return; }
+  box.hidden = true; document.querySelector('#status').textContent = t('clearing'); send('clear-history');
+};
+window.dataClearResult = success => { document.querySelector('#status').textContent = t(success ? 'cleared' : 'clearFailed'); };
+window.onLanguageChanged = render;
+window.setHistory('__HISTORY_DATA__');
+send('ready');
+</script>
+</body>
+</html>

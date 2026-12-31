@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Local performance test</title>
+<h1>Local performance test</h1>
+<input placeholder="State test">
+<script>
+  const params = new URLSearchParams(location.search);
+  if (params.has('heartbeat')) {
+    setInterval(() => {
+      fetch('/benchmark-page.html?ping=' + encodeURIComponent(params.get('tab')), { cache: 'no-store' }).catch(() => {});
+    }, 2000);
+  }
+</script>

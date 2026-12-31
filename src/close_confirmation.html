@@ -1,0 +1,85 @@
+<!doctype html>
+<html data-theme="__THEME__" lang="tr" data-i18n-document="closeAllTabs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root {
+  color-scheme: dark;
+  font: 14px "Segoe UI", Arial, sans-serif;
+  --surface: #23262b;
+  --border: #41464e;
+  --text: #f0f1f3;
+  --muted: #b4bbc5;
+  --secondary: #30353c;
+  --accent: #82cbb5;
+  --accent-text: #142820;
+}
+html[data-theme=light] {
+  color-scheme: light;
+  --surface: #f5f7f9;
+  --border: #c9d0d8;
+  --text: #242930;
+  --muted: #56616d;
+  --secondary: #e3e8ed;
+  --accent: #287a64;
+  --accent-text: #fff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; background: transparent; }
+body { color: var(--text); }
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: #0007; }
+.dialog {
+  width: min(420px, 100%); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 22px; box-shadow: 0 16px 50px #0005;
+}
+.heading { display: flex; gap: 12px; align-items: center; }
+.symbol { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; color: var(--accent); background: #55b6a01f; }
+h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
+p { color: var(--muted); line-height: 1.55; margin: 14px 0 20px; }
+.actions { display: flex; justify-content: flex-end; gap: 9px; flex-wrap: wrap; }
+button { font: inherit; font-weight: 600; border: 1px solid var(--border); border-radius: 9px; padding: 9px 15px; color: var(--text); background: var(--secondary); cursor: pointer; }
+button.primary { background: var(--accent); border-color: transparent; color: var(--accent-text); }
+button:hover { filter: brightness(1.09); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="title" aria-describedby="description">
+    <div class="heading">
+      <span class="symbol" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="15" height="13" rx="2"/><path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-1m-9-6 5 5m0-5-5 5"/></svg>
+      </span>
+      <h1 id="title" data-i18n="closeAllTabs">Tüm sekmeleri kapat</h1>
+    </div>
+    <p id="description" data-i18n="closeAllConfirm">Ana sayfa dışındaki tüm sekmeler kapatılsın mı?</p>
+    <div class="actions">
+      <button id="cancel" data-i18n="cancel">Vazgeç</button>
+      <button id="confirm" class="primary" data-i18n="closeAllTabs">Tüm sekmeleri kapat</button>
+    </div>
+  </section>
+</div>
+<script>__I18N__</script>
+<script>
+const cancel = document.querySelector('#cancel'), confirm = document.querySelector('#confirm');
+let sent = false;
+function choose(yes) {
+  if (sent) return;
+  sent = true;
+  window.ipc.postMessage(yes ? 'confirm-close-tabs' : 'cancel-close-tabs');
+}
+cancel.onclick = () => choose(false);
+confirm.onclick = () => choose(true);
+document.querySelector('#overlay').onclick = event => { if (event.target.id === 'overlay') choose(false); };
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape') { event.preventDefault(); choose(false); }
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    (document.activeElement === cancel ? confirm : cancel).focus();
+  }
+});
+cancel.focus();
+</script>
+</body>
+</html>

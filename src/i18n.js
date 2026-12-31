@@ -13,7 +13,11 @@ const translations = {
     keepAwake:'Arka planda çalıştır', sleep:'Uykuya al', sleeping:'Boşta uyur',
     minimize:'Simge durumuna küçült', maximize:'Ekranı kapla', closeWindow:'Tarayıcıyı kapat',
     tabLayout:'Sekme düzeni', tabLayoutInfo:'Çok sekme açıldığında üst çubuğun davranışını seç.',
-    fit:'Sığdır', scroll:'Kaydır'
+    fit:'Sığdır', scroll:'Kaydır', tabStyle:'Sekme görünümü', tabStyleInfo:'Dikey sabit şerit veya üst sekme çubuğu seç.',
+    verticalTabs:'Dikey sekmeler', verticalTabsInfo:'Sekmeler solda sütun halinde görünür; üst düğmeyle katlanır.',
+    floatingTabs:'Taşınabilir pencere', floatingTabsInfo:'Sürükle, sekmelerde kaydır; Ctrl + Y ile göster veya gizle.',
+    tabPanelTitle:'Sekmeler', closeAllTabs:'Tüm sekmeleri kapat', collapseTabs:'Sekmeleri katla', expandTabs:'Sekmeleri aç',
+    topTabs:'Üst sekme çubuğu', topTabsInfo:'Önceki yatay sekme düzenini kullan.', floatingDisabled:'Şimdilik kullanılamıyor.'
   },
   en: {
     settings:'Settings', close:'Close', home:'Home', newTab:'New Tab', addSite:'Add site',
@@ -29,7 +33,11 @@ const translations = {
     keepAwake:'Run in background', sleep:'Put to sleep', sleeping:'Sleeps when inactive',
     minimize:'Minimize', maximize:'Maximize', closeWindow:'Close browser',
     tabLayout:'Tab layout', tabLayoutInfo:'Choose how the tab bar behaves with many tabs.',
-    fit:'Fit', scroll:'Scroll'
+    fit:'Fit', scroll:'Scroll', tabStyle:'Tab appearance', tabStyleInfo:'Choose a fixed vertical rail or the top tab bar.',
+    verticalTabs:'Vertical tabs', verticalTabsInfo:'Tabs form a left column; collapse it with the top button.',
+    floatingTabs:'Floating window', floatingTabsInfo:'Drag and scroll through tabs; show or hide it with Ctrl + Y.',
+    tabPanelTitle:'Tabs', closeAllTabs:'Close all tabs', collapseTabs:'Collapse tabs', expandTabs:'Expand tabs',
+    topTabs:'Top tab bar', topTabsInfo:'Use the previous horizontal tab layout.', floatingDisabled:'Temporarily unavailable.'
   },
   de: {
     settings:'Einstellungen', close:'Schließen', home:'Startseite', newTab:'Neuer Tab', addSite:'Website hinzufügen',
@@ -45,7 +53,11 @@ const translations = {
     keepAwake:'Im Hintergrund ausführen', sleep:'In Ruhemodus versetzen', sleeping:'Ruht bei Inaktivität',
     minimize:'Minimieren', maximize:'Maximieren', closeWindow:'Browser schließen',
     tabLayout:'Tab-Anordnung', tabLayoutInfo:'Verhalten der Tableiste bei vielen Tabs auswählen.',
-    fit:'Einpassen', scroll:'Scrollen'
+    fit:'Einpassen', scroll:'Scrollen', tabStyle:'Tab-Ansicht', tabStyleInfo:'Wähle eine feste Seitenleiste oder die obere Tableiste.',
+    verticalTabs:'Vertikale Tabs', verticalTabsInfo:'Tabs stehen links untereinander und lassen sich oben einklappen.',
+    floatingTabs:'Verschiebbares Fenster', floatingTabsInfo:'Ziehe das Fenster und scrolle durch Tabs; Ctrl + Y zeigt oder versteckt es.',
+    tabPanelTitle:'Tabs', closeAllTabs:'Alle Tabs schließen', collapseTabs:'Tabs einklappen', expandTabs:'Tabs ausklappen',
+    topTabs:'Obere Tableiste', topTabsInfo:'Die vorherige horizontale Tab-Anordnung verwenden.', floatingDisabled:'Vorübergehend nicht verfügbar.'
   },
   es: {
     settings:'Ajustes', close:'Cerrar', home:'Inicio', newTab:'Nueva pestaña', addSite:'Añadir sitio',
@@ -61,7 +73,11 @@ const translations = {
     keepAwake:'Ejecutar en segundo plano', sleep:'Suspender', sleeping:'Se suspende al estar inactiva',
     minimize:'Minimizar', maximize:'Maximizar', closeWindow:'Cerrar navegador',
     tabLayout:'Distribución de pestañas', tabLayoutInfo:'Elige cómo se comporta la barra con muchas pestañas.',
-    fit:'Ajustar', scroll:'Desplazar'
+    fit:'Ajustar', scroll:'Desplazar', tabStyle:'Vista de pestañas', tabStyleInfo:'Elige una barra vertical fija o la barra superior.',
+    verticalTabs:'Pestañas verticales', verticalTabsInfo:'Las pestañas aparecen a la izquierda y se pliegan con el botón superior.',
+    floatingTabs:'Ventana flotante', floatingTabsInfo:'Arrastra y desplázate por las pestañas; Ctrl + Y la muestra u oculta.',
+    tabPanelTitle:'Pestañas', closeAllTabs:'Cerrar todas las pestañas', collapseTabs:'Plegar pestañas', expandTabs:'Desplegar pestañas',
+    topTabs:'Barra superior', topTabsInfo:'Usar la disposición horizontal anterior.', floatingDisabled:'No disponible por ahora.'
   }
 };
 Object.assign(translations.tr, { fitInfo:'Sekmeler alana sığar.', scrollInfo:'Sabit genişlikte gezin.' });
@@ -103,6 +119,78 @@ Object.assign(translations.de, {
 Object.assign(translations.es, {
   focusTunnel:'Focus Tunnel', focusTunnelInfo:'Oculta la interfaz del navegador para centrarte en la página.',
   gestureNavigation:'Gesture Navigation', gestureNavigationInfo:'Navega entre páginas con los botones laterales del ratón.'
+});
+Object.assign(translations.tr, {
+  appearance:'Görünüm', appearanceInfo:'Tarayıcı arayüzünün renk temasını seç.',
+  darkMode:'Koyu mod', lightMode:'Açık mod', siteHistory:'Site geçmişi',
+  noHistory:'Geçmişi kaydetme', emptyHistory:'Henüz ziyaret yok.',
+  history:'Geçmişi sil', historyInfo:'Ziyaret geçmişi silinir. Çerezler ve açık sekmeler korunur.',
+  confirm:'Geçmişi sil', clearing:'Siliniyor…', cleared:'Geçmiş silindi.', clearFailed:'Geçmiş silinemedi.'
+});
+Object.assign(translations.en, {
+  appearance:'Appearance', appearanceInfo:'Choose the browser interface theme.',
+  darkMode:'Dark mode', lightMode:'Light mode', siteHistory:'Site history',
+  noHistory:'Do not save history', emptyHistory:'No visits yet.',
+  history:'Clear history', historyInfo:'Deletes visit history. Cookies and open tabs are preserved.',
+  confirm:'Clear history', clearing:'Clearing…', cleared:'History cleared.', clearFailed:'Could not clear history.'
+});
+Object.assign(translations.de, {
+  appearance:'Darstellung', appearanceInfo:'Farbthema der Browseroberfläche wählen.',
+  darkMode:'Dunkler Modus', lightMode:'Heller Modus', siteHistory:'Seitenverlauf',
+  noHistory:'Verlauf nicht speichern', emptyHistory:'Noch keine Besuche.',
+  history:'Verlauf löschen', historyInfo:'Der Besuchsverlauf wird gelöscht. Cookies und offene Tabs bleiben erhalten.',
+  confirm:'Verlauf löschen', clearing:'Wird gelöscht…', cleared:'Verlauf gelöscht.', clearFailed:'Verlauf konnte nicht gelöscht werden.'
+});
+Object.assign(translations.es, {
+  appearance:'Apariencia', appearanceInfo:'Elige el tema de la interfaz del navegador.',
+  darkMode:'Modo oscuro', lightMode:'Modo claro', siteHistory:'Historial de sitios',
+  noHistory:'No guardar historial', emptyHistory:'Aún no hay visitas.',
+  history:'Borrar historial', historyInfo:'Se borra el historial de visitas. Se conservan las cookies y pestañas abiertas.',
+  confirm:'Borrar historial', clearing:'Borrando…', cleared:'Historial borrado.', clearFailed:'No se pudo borrar el historial.'
+});
+Object.assign(translations.tr, { allData:'Tüm tarama verilerini sil', allDataInfo:'Çerezler ve site verileri dahil tüm tarama verilerini sil.', confirmAll:'Her şeyi sil' });
+Object.assign(translations.en, { allData:'Clear all browsing data', allDataInfo:'Delete all browsing data including cookies and site data.', confirmAll:'Clear everything' });
+Object.assign(translations.de, { allData:'Alle Browserdaten löschen', allDataInfo:'Alle Browserdaten einschließlich Cookies und Websitedaten löschen.', confirmAll:'Alles löschen' });
+Object.assign(translations.es, { allData:'Borrar todos los datos', allDataInfo:'Borrar todos los datos, incluidas cookies y datos de sitios.', confirmAll:'Borrar todo' });
+Object.assign(translations.tr, { allCleared:'Tarama verileri silindi.', allClearFailed:'Tarama verileri silinemedi.' });
+Object.assign(translations.en, { allCleared:'Browsing data cleared.', allClearFailed:'Could not clear browsing data.' });
+Object.assign(translations.de, { allCleared:'Browserdaten gelöscht.', allClearFailed:'Browserdaten konnten nicht gelöscht werden.' });
+Object.assign(translations.es, { allCleared:'Datos de navegación borrados.', allClearFailed:'No se pudieron borrar los datos de navegación.' });
+Object.assign(translations.tr, { openHistory:'Geçmiş sekmesini aç', historySearch:'Geçmişte ara', noHistoryResults:'Sonuç bulunamadı.' });
+Object.assign(translations.en, { openHistory:'Open history tab', historySearch:'Search history', noHistoryResults:'No results found.' });
+Object.assign(translations.de, { openHistory:'Verlaufs-Tab öffnen', historySearch:'Verlauf durchsuchen', noHistoryResults:'Keine Ergebnisse gefunden.' });
+Object.assign(translations.es, { openHistory:'Abrir pestaña de historial', historySearch:'Buscar en el historial', noHistoryResults:'No se encontraron resultados.' });
+Object.assign(translations.tr, { historyTitle:'Geçmiş', noHistory:'Geçmişimi kaydetme', deleteVisit:'Bu ziyareti sil' });
+Object.assign(translations.en, { historyTitle:'History', deleteVisit:'Delete this visit' });
+Object.assign(translations.de, { historyTitle:'Verlauf', deleteVisit:'Diesen Besuch löschen' });
+Object.assign(translations.es, { historyTitle:'Historial', deleteVisit:'Eliminar esta visita' });
+Object.assign(translations.tr, { nothingToDelete:'Geçmişte silinecek bir şey yok.' });
+Object.assign(translations.en, { nothingToDelete:'There is no history to delete.' });
+Object.assign(translations.de, { nothingToDelete:'Es gibt keinen Verlauf zum Löschen.' });
+Object.assign(translations.es, { nothingToDelete:'No hay historial para borrar.' });
+Object.assign(translations.tr, { closeAllTabs:'Tüm sekmeleri kapat', closeAllInfo:'Sekme çubuğunda tüm sekmeleri kapatan çöp kutusunu gösterir. Ana sayfa açık kalır.', resizeSearch:'Arama çubuğunu boyutlandırmak için sürükle' });
+Object.assign(translations.en, { closeAllTabs:'Close all tabs', closeAllInfo:'Show a trash button in the tab bar to close all tabs. Home stays open.', resizeSearch:'Drag to resize the search bar' });
+Object.assign(translations.de, { closeAllTabs:'Alle Tabs schließen', closeAllInfo:'Zeigt eine Schaltfläche zum Schließen aller Tabs. Die Startseite bleibt geöffnet.', resizeSearch:'Suchleiste durch Ziehen anpassen' });
+Object.assign(translations.es, { closeAllTabs:'Cerrar todas las pestañas', closeAllInfo:'Muestra un botón para cerrar todas las pestañas. El inicio permanece abierto.', resizeSearch:'Arrastra para cambiar el tamaño de la barra' });
+Object.assign(translations.tr, {
+  closeShortcutInfo:'Shift + D ile sekmeleri kapatmadan önce onay iste. Ana sayfa açık kalır.',
+  customizeToolbar:'Arayüzü özelleştir', customizeToolbarInfo:'Sekmeleri ve arama çubuğunu sürükleyerek konumlarını, aralarındaki boşluğu ve arama genişliğini ayarla.',
+  moveToolbar:'Sekmeleri ve arama çubuğunu yukarı veya aşağı sürükle', adjustToolbarGap:'Sekmeler ile arama çubuğu arasındaki boşluğu ayarla'
+});
+Object.assign(translations.en, {
+  closeShortcutInfo:'Ask for confirmation before closing tabs with Shift + D. Home stays open.',
+  customizeToolbar:'Customize toolbar', customizeToolbarInfo:'Drag to adjust the toolbar position, spacing and search bar width.',
+  moveToolbar:'Drag tabs and search bar up or down', adjustToolbarGap:'Adjust spacing between tabs and search bar'
+});
+Object.assign(translations.de, {
+  closeShortcutInfo:'Vor dem Schließen mit Umschalt + D nachfragen. Die Startseite bleibt offen.',
+  customizeToolbar:'Symbolleiste anpassen', customizeToolbarInfo:'Position, Abstand und Breite der Suchleiste durch Ziehen anpassen.',
+  moveToolbar:'Tabs und Suchleiste nach oben oder unten ziehen', adjustToolbarGap:'Abstand zwischen Tabs und Suchleiste anpassen'
+});
+Object.assign(translations.es, {
+  closeShortcutInfo:'Pedir confirmación antes de cerrar con Mayús + D. Inicio permanece abierto.',
+  customizeToolbar:'Personalizar barra', customizeToolbarInfo:'Arrastra para ajustar la posición, el espacio y el ancho de la búsqueda.',
+  moveToolbar:'Arrastra las pestañas y la búsqueda arriba o abajo', adjustToolbarGap:'Ajustar el espacio entre pestañas y búsqueda'
 });
 let currentLanguage = '__LANG__';
 function t(key) { return translations[currentLanguage]?.[key] || translations.tr[key] || key; }

@@ -4,8 +4,10 @@ use webview2_com::{
     AcceleratorKeyPressedEventHandler, ClearBrowsingDataCompletedHandler, CoTaskMemPWSTR,
     ContainsFullScreenElementChangedEventHandler, GetProcessExtendedInfosCompletedHandler,
     Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2_2, ICoreWebView2_3, ICoreWebView2_13, ICoreWebView2Environment8,
-        ICoreWebView2Environment13, ICoreWebView2Profile2,
+        COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY, ICoreWebView2_2, ICoreWebView2_3,
+        ICoreWebView2_13, ICoreWebView2Environment8, ICoreWebView2Environment13,
+        ICoreWebView2Profile2,
+        COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP,
     },
     TrySuspendCompletedHandler,
 };
@@ -19,6 +21,7 @@ use windows::{
             },
             Threading::{OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ},
         },
+        UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT},
     },
     core::Interface,
 };
@@ -31,9 +34,12 @@ use wry::{
 
 pub const NEW_TAB_ADDRESS: &str = "elite://newtab";
 pub const SETTINGS_ADDRESS: &str = "elite://settings";
+pub const HISTORY_ADDRESS: &str = "elite://history";
 
 fn localized_html(template: &str) -> String {
     template
+        .replace("__THEME_CSS__", include_str!("theme.css"))
+        .replace("__THEME__", crate::state::preferences().theme.code())
         .replace("__I18N__", include_str!("i18n.js"))
         .replace("__SITE_ICONS__", include_str!("site_icons.js"))
         .replace("__TAB_RENDERER__", include_str!("tab_renderer.js"))
@@ -43,6 +49,17 @@ fn localized_html(template: &str) -> String {
 
 #[derive(Debug)]
 pub enum UserEvent {
+    PageLoadFinished(usize),
+    SetTheme(crate::state::Theme),
+    SetSaveHistory(bool),
+    OpenHistoryPage,
+    ClearHistory(usize),
+    DeleteHistory {
+        tab_id: usize,
+        url: String,
+        visited: u64,
+    },
+    OpenHistory(usize),
     PageDiscardEligibility(usize, bool),
     InternalTabInteracted(usize),
     #[cfg(feature = "benchmark")]
@@ -68,8 +85,23 @@ pub enum UserEvent {
     ShortcutsChanged(String),
     AddTabShortcut(usize),
     SetShowAdd(bool),
+    SetCloseAllShortcut(bool),
+    SetToolbarCustomization(bool),
+    ToolbarLayout {
+        top: u32,
+        gap: u32,
+        save: bool,
+    },
+    SetSearchWidth(u32),
+    CloseAllTabs,
+    ConfirmCloseAllTabs(bool),
     SetLanguage(crate::state::Language),
     SetTabMode(crate::state::TabMode),
+    TabPanelMove(i32, i32),
+    TabPanelResize(String, i32, i32),
+    TabPanelCollapse,
+    TabPanelToggle,
+    TabPanelContext(Option<u32>),
     ToggleSettingsPanel,
     CloseSettingsPanel,
     ToolbarReady,
@@ -79,12 +111,14 @@ pub enum UserEvent {
     BrowsingDataCleared {
         tab_id: usize,
         success: bool,
+        all: bool,
     },
     Navigate(String),
     Back,
     Forward,
     Reload,
     NewTab(String),
+    NewBackgroundTab(String),
     CloseTab(usize),
     ToggleKeepAwake(usize),
     SwitchTab(usize),
@@ -126,6 +160,55 @@ pub enum UserEvent {
 }
 
 pub const TOOLBAR_HEIGHT: u32 = 80;
+static TOOLBAR_EXTRA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn set_toolbar_layout(top: u32, gap: u32, editing: bool) {
+    use std::sync::atomic::Ordering;
+    let top = top.min(160);
+    let gap = gap.min(100);
+    let scale_extra = ((top + gap) / 4).min(25);
+    let scaled_height = (67 * scale_extra).div_ceil(100);
+    TOOLBAR_EXTRA.store(
+        top + gap + scaled_height + if editing { 16 } else { 0 },
+        Ordering::Relaxed,
+    );
+}
+
+pub fn toolbar_height() -> u32 {
+    TOOLBAR_HEIGHT + TOOLBAR_EXTRA.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn confirmation_bounds(width: u32, height: u32) -> Rect {
+    Rect {
+        position: LogicalPosition::new(0, 0).into(),
+        size: LogicalSize::new(width.max(1), height.max(1)).into(),
+    }
+}
+
+pub fn create_close_confirmation(
+    window: &Window,
+    proxy: EventLoopProxy<UserEvent>,
+    width: u32,
+    height: u32,
+) -> wry::Result<WebView> {
+    WebViewBuilder::new()
+        .with_bounds(confirmation_bounds(width, height))
+        .with_visible(false)
+        .with_transparent(true)
+        .with_background_color((0, 0, 0, 0))
+        .with_html(localized_html(include_str!("close_confirmation.html")))
+        .with_ipc_handler(move |request| {
+            let choice = match request.body().as_str() {
+                "confirm-close-tabs" => Some(true),
+                "cancel-close-tabs" => Some(false),
+                _ => None,
+            };
+            if let Some(confirmed) = choice {
+                let _ = proxy.send_event(UserEvent::ConfirmCloseAllTabs(confirmed));
+            }
+        })
+        .build_as_child(window)
+}
 
 pub fn settings_panel_width(width: u32) -> u32 {
     380.min(width / 2).max(1)
@@ -134,22 +217,140 @@ pub fn settings_panel_width(width: u32) -> u32 {
 pub fn settings_panel_bounds(width: u32, height: u32) -> Rect {
     let panel_width = settings_panel_width(width);
     Rect {
-        position: LogicalPosition::new(width.saturating_sub(panel_width), TOOLBAR_HEIGHT).into(),
-        size: LogicalSize::new(panel_width, height.saturating_sub(TOOLBAR_HEIGHT).max(1)).into(),
+        position: LogicalPosition::new(width.saturating_sub(panel_width), toolbar_height()).into(),
+        size: LogicalSize::new(panel_width, height.saturating_sub(toolbar_height()).max(1)).into(),
     }
 }
 
 pub fn toolbar_bounds(width: u32) -> Rect {
     Rect {
         position: LogicalPosition::new(0, 0).into(),
-        size: LogicalSize::new(width, TOOLBAR_HEIGHT).into(),
+        size: LogicalSize::new(width, toolbar_height()).into(),
     }
+}
+
+static TAB_PANEL_COLLAPSED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub fn tab_panel_bounds(mode: crate::state::TabMode, width: u32, height: u32, collapsed: bool) -> Rect {
+    use std::sync::atomic::Ordering;
+    match mode {
+        crate::state::TabMode::Top => Rect {
+            position: LogicalPosition::new(0, 0).into(),
+            size: LogicalSize::new(1, 1).into(),
+        },
+        crate::state::TabMode::Vertical => Rect {
+            position: LogicalPosition::new(0, 0).into(),
+            size: LogicalSize::new(if collapsed { 54 } else { 232 }, height.max(1)).into(),
+        },
+        crate::state::TabMode::Floating => {
+            let panel_width = TAB_PANEL_WIDTH.load(Ordering::Relaxed).min(width.saturating_sub(20)).max(180.min(width.max(1)));
+            let panel_height = TAB_PANEL_HEIGHT.load(Ordering::Relaxed).min(height.saturating_sub(20)).max(140.min(height.max(1)));
+            let x = TAB_PANEL_X.load(Ordering::Relaxed).min(width.saturating_sub(panel_width));
+            let y = TAB_PANEL_Y.load(Ordering::Relaxed).min(height.saturating_sub(panel_height));
+            Rect { position: LogicalPosition::new(x, y).into(), size: LogicalSize::new(panel_width, panel_height).into() }
+        }
+    }
+}
+
+pub fn tab_panel_context_bounds(width: u32, height: u32, y: u32) -> Rect {
+    let _ = y;
+    Rect {
+        position: LogicalPosition::new(0, 0).into(),
+        size: LogicalSize::new(width.min(232).max(54), height.max(1)).into(),
+    }
+}
+
+static TAB_PANEL_X: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(80);
+static TAB_PANEL_Y: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(120);
+static TAB_PANEL_WIDTH: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(270);
+static TAB_PANEL_HEIGHT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(420);
+
+pub fn move_tab_panel(dx: i32, dy: i32, width: u32, height: u32) {
+    use std::sync::atomic::Ordering;
+    let x = TAB_PANEL_X.load(Ordering::Relaxed) as i32;
+    let y = TAB_PANEL_Y.load(Ordering::Relaxed) as i32;
+    let panel_width = TAB_PANEL_WIDTH.load(Ordering::Relaxed);
+    let panel_height = TAB_PANEL_HEIGHT.load(Ordering::Relaxed);
+    TAB_PANEL_X.store((x + dx).max(0).min(width.saturating_sub(panel_width) as i32) as u32, Ordering::Relaxed);
+    TAB_PANEL_Y.store((y + dy).max(0).min(height.saturating_sub(panel_height) as i32) as u32, Ordering::Relaxed);
+}
+
+pub fn resize_tab_panel(edge: &str, dx: i32, dy: i32, width: u32, height: u32) {
+    use std::sync::atomic::Ordering;
+    let old_x = TAB_PANEL_X.load(Ordering::Relaxed) as i32;
+    let old_y = TAB_PANEL_Y.load(Ordering::Relaxed) as i32;
+    let old_w = TAB_PANEL_WIDTH.load(Ordering::Relaxed) as i32;
+    let old_h = TAB_PANEL_HEIGHT.load(Ordering::Relaxed) as i32;
+    let min_w = 190.min(width.max(1)) as i32;
+    let min_h = 150.min(height.max(1)) as i32;
+    let max_w = (width as i32 - old_x).max(min_w);
+    let max_h = (height as i32 - old_y).max(min_h);
+    let west = edge.contains('w');
+    let north = edge.contains('n');
+    let next_w = (old_w + if west { -dx } else { dx }).clamp(min_w, max_w);
+    let next_h = (old_h + if north { -dy } else { dy }).clamp(min_h, max_h);
+    let next_x = if west { old_x + old_w - next_w } else { old_x };
+    let next_y = if north { old_y + old_h - next_h } else { old_y };
+    TAB_PANEL_X.store(next_x.max(0) as u32, Ordering::Relaxed);
+    TAB_PANEL_Y.store(next_y.max(0) as u32, Ordering::Relaxed);
+    TAB_PANEL_WIDTH.store(next_w.max(min_w) as u32, Ordering::Relaxed);
+    TAB_PANEL_HEIGHT.store(next_h.max(min_h) as u32, Ordering::Relaxed);
+}
+
+pub fn create_tab_panel(window: &Window, proxy: EventLoopProxy<UserEvent>, width: u32, height: u32) -> wry::Result<WebView> {
+    let mode = crate::state::preferences().tab_mode;
+    let prefs = crate::state::preferences();
+    let html = localized_html(include_str!("tab_panel.html"))
+        .replace("__MODE__", mode.code())
+        .replace("__CLOSE_SHORTCUT__", if prefs.close_all_shortcut { "true" } else { "false" })
+        .replace("__NATIVE_PANEL_SHORTCUT__", native_panel_shortcut_value());
+    let accelerator_proxy = proxy.clone();
+    let view = WebViewBuilder::new()
+        .with_bounds(tab_panel_bounds(mode, width, height, false))
+        .with_focused(false)
+        .with_transparent(true)
+        .with_background_color((0, 0, 0, 0))
+        .with_html(html)
+        .with_ipc_handler(move |request| {
+            let message = request.body();
+            let event = if let Some(value) = message.strip_prefix("switch:").and_then(|v| v.parse().ok()) { Some(UserEvent::SwitchTab(value)) }
+            else if let Some(value) = message.strip_prefix("close:").and_then(|v| v.parse().ok()) { Some(UserEvent::CloseTab(value)) }
+            else if message == "new" { Some(UserEvent::NewTab(NEW_TAB_ADDRESS.to_owned())) }
+            else if message == "close-all" { Some(UserEvent::CloseAllTabs) }
+            else if message == "panel-ready" { Some(UserEvent::ToolbarReady) }
+            else if message == "panel-collapse" { Some(UserEvent::TabPanelCollapse) }
+            else if message == "panel-toggle" { Some(UserEvent::TabPanelToggle) }
+            else if let Some(value) = message.strip_prefix("panel-context:open:").and_then(|v| v.parse().ok()) { Some(UserEvent::TabPanelContext(Some(value))) }
+            else if message == "panel-context:close" { Some(UserEvent::TabPanelContext(None)) }
+            else if message == "minimize" { Some(UserEvent::MinimizeWindow) }
+            else if message == "maximize" { Some(UserEvent::ToggleMaximizeWindow) }
+            else if message == "window-close" { Some(UserEvent::CloseWindow) }
+            else if let Some(value) = message.strip_prefix("panel-move:") {
+                let mut parts = value.split(':');
+                match (parts.next().and_then(|v| v.parse().ok()), parts.next().and_then(|v| v.parse().ok())) {
+                    (Some(x), Some(y)) => Some(UserEvent::TabPanelMove(x, y)), _ => None,
+                }
+            } else { None };
+            let event = event.or_else(|| message.strip_prefix("panel-resize:").and_then(|value| {
+                let mut parts = value.split(':');
+                let edge = parts.next()?.to_owned();
+                let dx = parts.next()?.parse().ok()?;
+                let dy = parts.next()?.parse().ok()?;
+                Some(UserEvent::TabPanelResize(edge, dx, dy))
+            }));
+            if let Some(event) = event { let _ = proxy.send_event(event); }
+        })
+        .build_as_child(window)?;
+    #[cfg(target_os = "windows")]
+    install_tab_panel_accelerator(&view, accelerator_proxy);
+    Ok(view)
 }
 
 pub fn resource_panel_bounds(width: u32) -> Rect {
     let panel_width = 270.min(width.saturating_sub(12)).max(1);
     Rect {
-        position: LogicalPosition::new(width.saturating_sub(panel_width + 8), TOOLBAR_HEIGHT)
+        position: LogicalPosition::new(width.saturating_sub(panel_width + 8), toolbar_height())
             .into(),
         size: LogicalSize::new(panel_width, 220).into(),
     }
@@ -171,10 +372,21 @@ pub fn create_resource_panel(
 }
 
 pub fn page_bounds(width: u32, height: u32) -> Rect {
+    let vertical = crate::state::preferences().tab_mode == crate::state::TabMode::Vertical;
+    let collapsed = TAB_PANEL_COLLAPSED.load(std::sync::atomic::Ordering::Relaxed);
+    let left = if vertical {
+        if collapsed { 54 } else { 232 }
+    } else {
+        0
+    };
     Rect {
-        position: LogicalPosition::new(0, TOOLBAR_HEIGHT).into(),
-        size: LogicalSize::new(width, height.saturating_sub(TOOLBAR_HEIGHT).max(1)).into(),
+        position: LogicalPosition::new(left, toolbar_height()).into(),
+        size: LogicalSize::new(width.saturating_sub(left).max(1), height.saturating_sub(toolbar_height()).max(1)).into(),
     }
+}
+
+pub fn set_tab_panel_collapsed(collapsed: bool) {
+    TAB_PANEL_COLLAPSED.store(collapsed, std::sync::atomic::Ordering::Relaxed);
 }
 
 pub fn focus_bounds(physical_width: u32, physical_height: u32) -> Rect {
@@ -282,11 +494,49 @@ pub fn fullscreen_action(view: &WebView, message: &str) {
     }
 }
 
-pub fn offscreen_page_bounds(width: u32, height: u32) -> Rect {
-    Rect {
-        position: LogicalPosition::new(width.saturating_add(32), TOOLBAR_HEIGHT).into(),
-        size: LogicalSize::new(width, height.saturating_sub(TOOLBAR_HEIGHT).max(1)).into(),
-    }
+#[cfg(target_os = "windows")]
+static TAB_PANEL_TOGGLE_KEY_HELD: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn native_panel_shortcut_value() -> &'static str {
+    #[cfg(target_os = "windows")]
+    { "true" }
+    #[cfg(not(target_os = "windows"))]
+    { "false" }
+}
+
+#[cfg(target_os = "windows")]
+fn install_tab_panel_accelerator(view: &WebView, proxy: EventLoopProxy<UserEvent>) {
+    use std::sync::atomic::Ordering;
+    let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
+        if let Some(args) = args {
+            let mut key = 0;
+            let mut kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
+            if unsafe { args.VirtualKey(&mut key) }.is_ok()
+                && key == 0x59
+                && unsafe { args.KeyEventKind(&mut kind) }.is_ok()
+            {
+                if kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP {
+                    TAB_PANEL_TOGGLE_KEY_HELD.store(false, Ordering::Relaxed);
+                } else if kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                    && (unsafe { GetKeyState(VK_CONTROL.0 as i32) } & i16::MIN) != 0
+                    && (unsafe { GetKeyState(VK_SHIFT.0 as i32) } & i16::MIN) == 0
+                    && (unsafe { GetKeyState(VK_MENU.0 as i32) } & i16::MIN) == 0
+                    && crate::state::preferences().tab_mode == crate::state::TabMode::Floating
+                    && !TAB_PANEL_TOGGLE_KEY_HELD.swap(true, Ordering::Relaxed)
+                {
+                    let _ = unsafe { args.SetHandled(true) };
+                    let _ = proxy.send_event(UserEvent::TabPanelToggle);
+                }
+            }
+        }
+        Ok(())
+    }));
+    let mut token = Default::default();
+    let _ = unsafe {
+        view.controller()
+            .add_AcceleratorKeyPressed(&handler, &mut token)
+    };
 }
 
 pub fn create_toolbar(
@@ -294,16 +544,41 @@ pub fn create_toolbar(
     proxy: EventLoopProxy<UserEvent>,
     bounds: Rect,
 ) -> wry::Result<WebView> {
-    WebViewBuilder::new()
+    let prefs = crate::state::preferences();
+    let accelerator_proxy = proxy.clone();
+    let view = WebViewBuilder::new()
         .with_bounds(bounds)
-        .with_html(localized_html(include_str!("browser_ui.html")).replace(
-            "__FOCUS_ENABLED__",
-            if crate::state::preferences().focus_tunnel {
-                "true"
-            } else {
-                "false"
-            },
-        ))
+        .with_html(
+            localized_html(include_str!("browser_ui.html"))
+                .replace(
+                    "__CUSTOMIZE_TOOLBAR__",
+                    if prefs.customize_toolbar {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                )
+                .replace(
+                    "__CLOSE_SHORTCUT__",
+                    if prefs.close_all_shortcut {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                )
+                .replace("__SEARCH_WIDTH__", &prefs.search_width.to_string())
+                .replace("__TOOLBAR_TOP__", &prefs.toolbar_top.to_string())
+                .replace("__TOOLBAR_GAP__", &prefs.toolbar_gap.to_string())
+                .replace(
+                    "__FOCUS_ENABLED__",
+                    if crate::state::preferences().focus_tunnel {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                )
+                .replace("__NATIVE_PANEL_SHORTCUT__", native_panel_shortcut_value()),
+        )
         .with_ipc_handler(move |request| {
             let message = request.body();
             let event = if let Some(address) = message.strip_prefix("navigate:") {
@@ -320,6 +595,30 @@ pub fn create_toolbar(
                 Some(UserEvent::ToolbarReady)
             } else if message == "new" {
                 Some(UserEvent::NewTab(NEW_TAB_ADDRESS.to_owned()))
+            } else if message == "close-all" {
+                Some(UserEvent::CloseAllTabs)
+            } else if let Some(value) = message.strip_prefix("toolbar-layout:") {
+                let mut parts = value.split(':');
+                match (
+                    parts.next().and_then(|v| v.parse::<u32>().ok()),
+                    parts.next().and_then(|v| v.parse::<u32>().ok()),
+                    parts.next(),
+                ) {
+                    (Some(top), Some(gap), Some(save)) if top <= 160 && gap <= 100 => {
+                        Some(UserEvent::ToolbarLayout {
+                            top,
+                            gap,
+                            save: save == "1",
+                        })
+                    }
+                    _ => None,
+                }
+            } else if let Some(width) = message
+                .strip_prefix("search-width:")
+                .and_then(|v| v.parse::<u32>().ok())
+                .filter(|n| *n == 0 || (110..=4000).contains(n))
+            {
+                Some(UserEvent::SetSearchWidth(width))
             } else if let Some(id) = message
                 .strip_prefix("add-shortcut:")
                 .and_then(|v| v.parse().ok())
@@ -364,7 +663,10 @@ pub fn create_toolbar(
                 let _ = proxy.send_event(event);
             }
         })
-        .build_as_child(window)
+        .build_as_child(window)?;
+    #[cfg(target_os = "windows")]
+    install_tab_panel_accelerator(&view, accelerator_proxy);
+    Ok(view)
 }
 
 pub fn resolve_address(input: &str) -> String {
@@ -410,6 +712,7 @@ pub fn create_page(
     bounds: Rect,
 ) -> wry::Result<WebView> {
     let title_proxy = proxy.clone();
+    let load_proxy = proxy.clone();
     let navigation_proxy = proxy.clone();
     let popup_proxy = proxy.clone();
     #[cfg(target_os = "windows")]
@@ -433,15 +736,60 @@ pub fn create_page(
         .with_transparent(address == SETTINGS_ADDRESS)
         .with_background_color(if address == SETTINGS_ADDRESS {
             (17, 17, 17, 0)
+        } else if address == NEW_TAB_ADDRESS
+            && crate::state::preferences().theme == crate::state::Theme::Light
+        {
+            (237, 240, 243, 255)
         } else {
             (17, 17, 17, 255)
         });
     let is_new_tab = address == NEW_TAB_ADDRESS;
-    let page = if address == SETTINGS_ADDRESS {
+    let page = if address == HISTORY_ADDRESS {
+        page.with_html(
+            localized_html(include_str!("history_page.html"))
+                .replace("__ELITE_TOKEN__", &shortcut_token)
+                .replace(
+                    "__SAVE_HISTORY__",
+                    if crate::state::preferences().save_history {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                )
+                .replace(
+                    "__HISTORY_DATA__",
+                    &crate::history::encoded(&crate::history::load()),
+                ),
+        )
+    } else if address == SETTINGS_ADDRESS {
         let prefs = crate::state::preferences();
         page.with_html(
             localized_html(include_str!("settings.html"))
                 .replace("__ELITE_TOKEN__", &shortcut_token)
+                .replace(
+                    "__CLOSE_SHORTCUT__",
+                    if prefs.close_all_shortcut {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                )
+                .replace(
+                    "__CUSTOMIZE_TOOLBAR__",
+                    if prefs.customize_toolbar {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                )
+                .replace(
+                    "__SAVE_HISTORY__",
+                    if prefs.save_history { "true" } else { "false" },
+                )
+                .replace(
+                    "__HISTORY_DATA__",
+                    &crate::history::encoded(&crate::history::load()),
+                )
                 .replace(
                     "__FOCUS_TUNNEL__",
                     if prefs.focus_tunnel { "true" } else { "false" },
@@ -482,11 +830,56 @@ pub fn create_page(
         page.with_url(address)
     };
     let view = page
+        .with_on_page_load_handler(move |event, url| {
+            if matches!(event, wry::PageLoadEvent::Finished) && crate::history::valid_url(&url) {
+                let _ = load_proxy.send_event(UserEvent::PageLoadFinished(tab_id));
+            }
+        })
         .with_initialization_script(&shortcut_script)
         .with_ipc_handler(move |request| {
             let Some(action) = request.body().strip_prefix(&format!("{shortcut_token}|")) else {
                 return;
             };
+            if let Some(theme) = action
+                .strip_prefix("theme:")
+                .and_then(crate::state::Theme::parse)
+            {
+                let _ = shortcut_proxy.send_event(UserEvent::SetTheme(theme));
+                return;
+            }
+            if let Some(value) = action.strip_prefix("save-history:") {
+                let _ = shortcut_proxy.send_event(UserEvent::SetSaveHistory(value == "1"));
+                return;
+            }
+            if action == "clear-history" {
+                let _ = shortcut_proxy.send_event(UserEvent::ClearHistory(tab_id));
+                return;
+            }
+            if let Some(value) = action.strip_prefix("delete-history:") {
+                if let Some((visited, url)) = value.split_once(':')
+                    && let Ok(visited) = visited.parse::<u64>()
+                    && let Some(url) = crate::history::decode(url)
+                    && crate::history::valid_url(&url)
+                {
+                    let _ = shortcut_proxy.send_event(UserEvent::DeleteHistory {
+                        tab_id,
+                        url,
+                        visited,
+                    });
+                }
+                return;
+            }
+            if action == "open-history-page" {
+                let _ = shortcut_proxy.send_event(UserEvent::OpenHistoryPage);
+                return;
+            }
+            if let Some(index) = action
+                .strip_prefix("open-history:")
+                .and_then(|s| s.parse().ok())
+            {
+                let _ = shortcut_proxy.send_event(UserEvent::OpenHistory(index));
+                return;
+            }
             if let Some(value) = action.strip_prefix("discard:") {
                 if value == "0" || value == "1" {
                     let _ = shortcut_proxy
@@ -517,12 +910,23 @@ pub fn create_page(
                 Some(UserEvent::SetLanguage(language))
             } else if let Some(value) = action.strip_prefix("show-add:") {
                 Some(UserEvent::SetShowAdd(value == "1"))
+            } else if let Some(value) = action.strip_prefix("close-all-setting:") {
+                Some(UserEvent::SetCloseAllShortcut(value == "1"))
+            } else if let Some(value) = action.strip_prefix("customize-toolbar:") {
+                Some(UserEvent::SetToolbarCustomization(value == "1"))
+            } else if let Some(address) = action
+                .strip_prefix("background-tab:")
+                .filter(|s| crate::history::valid_url(s))
+            {
+                Some(UserEvent::NewBackgroundTab(address.to_owned()))
             } else if let Some(value) = action.strip_prefix("focus-setting:") {
                 Some(UserEvent::SetFocusTunnel(value == "1"))
             } else if let Some(value) = action.strip_prefix("gesture-setting:") {
                 Some(UserEvent::SetGestureNavigation(value == "1"))
             } else if action == "focus-tunnel" {
                 Some(UserEvent::ToggleFocusTunnel)
+            } else if action == "panel-toggle" {
+                Some(UserEvent::TabPanelToggle)
             } else if action == "fullscreen-exit" {
                 Some(UserEvent::FullscreenControl("action:exit".to_owned()))
             } else if action == "fullscreen-activity" {
@@ -570,6 +974,10 @@ pub fn create_page(
                     "focus" => Some(UserEvent::FocusAddress),
                     "new" => Some(UserEvent::NewTab(NEW_TAB_ADDRESS.to_owned())),
                     "close" => Some(UserEvent::CloseTab(usize::MAX)),
+                    "close-all" => {
+                        Some(UserEvent::CloseAllTabs)
+                    }
+                    "panel-toggle" => Some(UserEvent::TabPanelToggle),
                     "back" => Some(UserEvent::Back),
                     "forward" => Some(UserEvent::Forward),
                     "reload" => Some(UserEvent::Reload),
@@ -598,7 +1006,7 @@ pub fn create_page(
         })
         .with_new_window_req_handler(move |address| {
             if address.starts_with("https://") || address.starts_with("http://") {
-                let _ = popup_proxy.send_event(UserEvent::NewTab(address));
+                let _ = popup_proxy.send_event(UserEvent::NewBackgroundTab(address));
             }
             false
         })
@@ -658,8 +1066,12 @@ pub fn create_page(
 
 fn shortcut_script(token: &str) -> String {
     let preferences = crate::state::preferences();
+    let link_menu =
+        include_str!("link_menu.js").replace("__LANGUAGE__", preferences.language.code());
     let focus_enabled = preferences.focus_tunnel;
     let gesture_enabled = preferences.gesture_navigation;
+    let close_shortcut = preferences.close_all_shortcut;
+    let floating_tabs = preferences.tab_mode == crate::state::TabMode::Floating;
     format!(
         r#"(() => {{
   if (window.top !== window) return;
@@ -667,7 +1079,10 @@ fn shortcut_script(token: &str) -> String {
   window.__eliteFullscreenActivity = () => {{
     if (window.ipc) window.ipc.postMessage(token + '|fullscreen-activity');
   }};
-  let focusEnabled = {focus_enabled}, gestureEnabled = {gesture_enabled};
+  let focusEnabled = {focus_enabled}, gestureEnabled = {gesture_enabled}, floatingTabs = {floating_tabs};
+  let closeShortcut = {close_shortcut};
+  window.__eliteSetTabMode = mode => {{ floatingTabs = mode === 'floating'; }};
+  window.__eliteSetCloseAllShortcut = value => {{ closeShortcut = !!value; }};
   window.__eliteSetNavigationOptions = (focus, gesture) => {{
     focusEnabled = !!focus; gestureEnabled = !!gesture;
   }};
@@ -773,8 +1188,13 @@ fn shortcut_script(token: &str) -> String {
     }}
     let action = '';
     const editing = event.target && (event.target.isContentEditable || event.target.closest?.('input, textarea, select'));
-    if (focusEnabled && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !editing && (key === 'f' || key === 'l') && (location.protocol === 'https:' || location.protocol === 'http:')) {{
+    if (closeShortcut && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !editing && key === 'd') {{
+      if (event.repeat) {{ event.preventDefault(); return; }}
+      action = 'close-all';
+    }} else if (focusEnabled && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !editing && (key === 'f' || key === 'l') && (location.protocol === 'https:' || location.protocol === 'http:')) {{
       action = 'focus-tunnel';
+    }} else if (floatingTabs && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && !editing && key === 'y') {{
+      action = 'panel-toggle';
     }} else if (event.ctrlKey && !event.altKey && !event.metaKey) {{
       if (key === 'l') action = 'focus';
       else if (key === 't') action = 'new';
@@ -791,6 +1211,7 @@ fn shortcut_script(token: &str) -> String {
       window.ipc.postMessage(token + '|' + action);
     }}
   }}, true);
+  {link_menu}
 }})();"#
     )
 }
@@ -806,6 +1227,14 @@ pub fn run_page_action(view: &WebView, action: &str) {
 }
 
 pub fn clear_browsing_data(view: &WebView, tab_id: usize, proxy: EventLoopProxy<UserEvent>) {
+    clear_profile_data(view, tab_id, proxy, true);
+}
+
+pub fn clear_browser_history(view: &WebView, tab_id: usize, proxy: EventLoopProxy<UserEvent>) {
+    clear_profile_data(view, tab_id, proxy, false);
+}
+
+fn clear_profile_data(view: &WebView, tab_id: usize, proxy: EventLoopProxy<UserEvent>, all: bool) {
     #[cfg(target_os = "windows")]
     {
         let start = || -> windows::core::Result<()> {
@@ -820,19 +1249,81 @@ pub fn clear_browsing_data(view: &WebView, tab_id: usize, proxy: EventLoopProxy<
                 let _ = callback_proxy.send_event(UserEvent::BrowsingDataCleared {
                     tab_id,
                     success: result.is_ok(),
+                    all,
                 });
                 Ok(())
             }));
-            unsafe { profile.ClearBrowsingDataAll(&handler) }
+            if all {
+                unsafe { profile.ClearBrowsingDataAll(&handler) }
+            } else {
+                unsafe {
+                    profile.ClearBrowsingData(
+                        COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
+                        &handler,
+                    )
+                }
+            }
         };
         if let Err(error) = start() {
             eprintln!("Could not start clearing WebView2 profile data: {error}");
             let _ = proxy.send_event(UserEvent::BrowsingDataCleared {
                 tab_id,
                 success: false,
+                all,
             });
         }
     }
+}
+
+pub fn clear_history_since(view: &WebView, since: f64) {
+    #[cfg(target_os = "windows")]
+    {
+        let clear = || -> windows::core::Result<()> {
+            let core = unsafe { view.controller().CoreWebView2()? }.cast::<ICoreWebView2_13>()?;
+            let profile = unsafe { core.Profile()? }.cast::<ICoreWebView2Profile2>()?;
+            let handler = ClearBrowsingDataCompletedHandler::create(Box::new(|result| {
+                if let Err(error) = result {
+                    eprintln!("Could not clear unrecorded history: {error}");
+                }
+                Ok(())
+            }));
+            let end = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs_f64()
+                + 1.0;
+            unsafe {
+                profile.ClearBrowsingDataInTimeRange(
+                    COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
+                    since,
+                    end,
+                    &handler,
+                )
+            }
+        };
+        if let Err(error) = clear() {
+            eprintln!("Could not clear unrecorded history: {error}");
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = (view, since);
+}
+
+pub fn background_running_page(view: &WebView) {
+    let _ = view.set_visible(false);
+    #[cfg(target_os = "windows")]
+    {
+        let _ = view.set_memory_usage_level(MemoryUsageLevel::Low);
+    }
+}
+
+pub fn normal_memory_target(view: &WebView) {
+    #[cfg(target_os = "windows")]
+    {
+        let _ = view.set_memory_usage_level(MemoryUsageLevel::Normal);
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = view;
 }
 
 pub fn suspend_page(view: &WebView) {

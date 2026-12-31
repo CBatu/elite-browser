@@ -2,6 +2,7 @@ mod app;
 #[cfg(feature = "benchmark")]
 mod benchmark;
 mod browser;
+mod history;
 mod resources;
 mod shortcuts;
 mod state;
