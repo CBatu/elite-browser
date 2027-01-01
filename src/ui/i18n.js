@@ -17,7 +17,12 @@ const translations = {
     verticalTabs:'Dikey sekmeler', verticalTabsInfo:'Sekmeler solda sütun halinde görünür; üst düğmeyle katlanır.',
     floatingTabs:'Taşınabilir pencere', floatingTabsInfo:'Sürükle, sekmelerde kaydır; Ctrl + Y ile göster veya gizle.',
     tabPanelTitle:'Sekmeler', closeAllTabs:'Tüm sekmeleri kapat', collapseTabs:'Sekmeleri katla', expandTabs:'Sekmeleri aç',
-    topTabs:'Üst sekme çubuğu', topTabsInfo:'Önceki yatay sekme düzenini kullan.', floatingDisabled:'Şimdilik kullanılamıyor.'
+    topTabs:'Üst sekme çubuğu', topTabsInfo:'Önceki yatay sekme düzenini kullan.', floatingDisabled:'Şimdilik kullanılamıyor.',
+    customizeUi:'Arayüzü özelleştir', done:'Bitti', background:'Arka plan', backgroundInfo:'Bir görünüm seç veya kendi görselini kullan.',
+    backgroundDefault:'Varsayılan', backgroundUnderw2:'Underw2', backgroundStp:'STP', backgroundSund:'Sund', chooseImage:'Görsel seç',
+    themeCustomize:'Tema özelleştir', darkTheme:'Koyu', lightTheme:'Açık', layoutMode:'Yerleşim',
+    layoutInfo:'Ana sayfadaki öğeleri sürükleyerek taşı.', moveLayout:'Öğelerin yerini değiştir', resetLayout:'Orijinal düzene dön',
+    themeColor:'Tema rengi', imageTooLarge:'Görsel 1 MB boyutunu aşamaz.'
   },
   en: {
     settings:'Settings', close:'Close', home:'Home', newTab:'New Tab', addSite:'Add site',
@@ -37,7 +42,12 @@ const translations = {
     verticalTabs:'Vertical tabs', verticalTabsInfo:'Tabs form a left column; collapse it with the top button.',
     floatingTabs:'Floating window', floatingTabsInfo:'Drag and scroll through tabs; show or hide it with Ctrl + Y.',
     tabPanelTitle:'Tabs', closeAllTabs:'Close all tabs', collapseTabs:'Collapse tabs', expandTabs:'Expand tabs',
-    topTabs:'Top tab bar', topTabsInfo:'Use the previous horizontal tab layout.', floatingDisabled:'Temporarily unavailable.'
+    topTabs:'Top tab bar', topTabsInfo:'Use the previous horizontal tab layout.', floatingDisabled:'Temporarily unavailable.',
+    customizeUi:'Customize interface', done:'Done', background:'Background', backgroundInfo:'Choose a look or use your own image.',
+    backgroundDefault:'Default', backgroundUnderw2:'Underw2', backgroundStp:'STP', backgroundSund:'Sund', chooseImage:'Choose image',
+    themeCustomize:'Customize theme', darkTheme:'Dark', lightTheme:'Light', layoutMode:'Layout',
+    layoutInfo:'Drag items on the home page to move them.', moveLayout:'Rearrange items', resetLayout:'Restore original layout',
+    themeColor:'Theme color', imageTooLarge:'The image must be 1 MB or smaller.'
   },
   de: {
     settings:'Einstellungen', close:'Schließen', home:'Startseite', newTab:'Neuer Tab', addSite:'Website hinzufügen',
@@ -57,7 +67,12 @@ const translations = {
     verticalTabs:'Vertikale Tabs', verticalTabsInfo:'Tabs stehen links untereinander und lassen sich oben einklappen.',
     floatingTabs:'Verschiebbares Fenster', floatingTabsInfo:'Ziehe das Fenster und scrolle durch Tabs; Ctrl + Y zeigt oder versteckt es.',
     tabPanelTitle:'Tabs', closeAllTabs:'Alle Tabs schließen', collapseTabs:'Tabs einklappen', expandTabs:'Tabs ausklappen',
-    topTabs:'Obere Tableiste', topTabsInfo:'Die vorherige horizontale Tab-Anordnung verwenden.', floatingDisabled:'Vorübergehend nicht verfügbar.'
+    topTabs:'Obere Tableiste', topTabsInfo:'Die vorherige horizontale Tab-Anordnung verwenden.', floatingDisabled:'Vorübergehend nicht verfügbar.',
+    customizeUi:'Oberfläche anpassen', done:'Fertig', background:'Hintergrund', backgroundInfo:'Wähle ein Design oder ein eigenes Bild.',
+    backgroundDefault:'Standard', backgroundUnderw2:'Underw2', backgroundStp:'STP', backgroundSund:'Sund', chooseImage:'Bild auswählen',
+    themeCustomize:'Design anpassen', darkTheme:'Dunkel', lightTheme:'Hell', layoutMode:'Anordnung',
+    layoutInfo:'Elemente auf der Startseite per Ziehen verschieben.', moveLayout:'Elemente neu anordnen', resetLayout:'Ursprüngliche Anordnung wiederherstellen',
+    themeColor:'Designfarbe', imageTooLarge:'Das Bild darf höchstens 1 MB groß sein.'
   },
   es: {
     settings:'Ajustes', close:'Cerrar', home:'Inicio', newTab:'Nueva pestaña', addSite:'Añadir sitio',
@@ -77,7 +92,12 @@ const translations = {
     verticalTabs:'Pestañas verticales', verticalTabsInfo:'Las pestañas aparecen a la izquierda y se pliegan con el botón superior.',
     floatingTabs:'Ventana flotante', floatingTabsInfo:'Arrastra y desplázate por las pestañas; Ctrl + Y la muestra u oculta.',
     tabPanelTitle:'Pestañas', closeAllTabs:'Cerrar todas las pestañas', collapseTabs:'Plegar pestañas', expandTabs:'Desplegar pestañas',
-    topTabs:'Barra superior', topTabsInfo:'Usar la disposición horizontal anterior.', floatingDisabled:'No disponible por ahora.'
+    topTabs:'Barra superior', topTabsInfo:'Usar la disposición horizontal anterior.', floatingDisabled:'No disponible por ahora.',
+    customizeUi:'Personalizar interfaz', done:'Listo', background:'Fondo', backgroundInfo:'Elige un estilo o usa tu propia imagen.',
+    backgroundDefault:'Predeterminado', backgroundUnderw2:'Underw2', backgroundStp:'STP', backgroundSund:'Sund', chooseImage:'Elegir imagen',
+    themeCustomize:'Personalizar tema', darkTheme:'Oscuro', lightTheme:'Claro', layoutMode:'Diseño',
+    layoutInfo:'Arrastra los elementos de inicio para moverlos.', moveLayout:'Reordenar elementos', resetLayout:'Restaurar diseño original',
+    themeColor:'Color del tema', imageTooLarge:'La imagen debe tener 1 MB o menos.'
   }
 };
 Object.assign(translations.tr, { fitInfo:'Sekmeler alana sığar.', scrollInfo:'Sabit genişlikte gezin.' });
@@ -209,5 +229,11 @@ window.setLanguage = language => {
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelectorAll('[data-i18n-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
   window.onLanguageChanged?.();
+};
+window.setThemeColor = color => {
+  if (/^#[\da-f]{6}$/i.test(color)) {
+    document.documentElement.style.setProperty('--theme-color', color);
+    window.onThemeColorChanged?.(color);
+  }
 };
 window.setLanguage(currentLanguage);

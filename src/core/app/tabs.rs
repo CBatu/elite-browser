@@ -187,6 +187,13 @@ pub(super) fn activate_tab(
     }
     if tab.address == browser::NEW_TAB_ADDRESS {
         sync_shortcuts(tab);
+        let background = crate::state::home_background();
+        let _ = tab.view().evaluate_script(&format!(
+            "window.setHomeBackground?.('{}', false)",
+            background
+        ));
+        let color = crate::state::theme_color();
+        let _ = tab.view().evaluate_script(&format!("window.setThemeColor?.('{}')", color));
     }
     let _ = tab.view().set_bounds(browser::page_bounds(width, height));
     let _ = tab.view().set_visible(true);

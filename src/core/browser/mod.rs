@@ -17,6 +17,7 @@ pub struct DownloadInfo {
 fn localized_html(template: &str) -> String {
     template
         .replace("__THEME_CSS__", include_str!("../../ui/theme.css"))
+        .replace("__THEME_COLOR__", &crate::state::theme_color())
         .replace("__THEME__", crate::state::preferences().theme.code())
         .replace("__I18N__", include_str!("../../ui/i18n.js"))
         .replace("__SITE_ICONS__", include_str!("../../ui/site_icons.js"))
@@ -29,6 +30,8 @@ fn localized_html(template: &str) -> String {
 pub enum UserEvent {
     PageLoadFinished(usize),
     SetTheme(crate::state::Theme),
+    SetThemeColor(String),
+    SetHomeBackground(String),
     SetSaveHistory(bool),
     OpenHistoryPage,
     ClearHistory(usize),

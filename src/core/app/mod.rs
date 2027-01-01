@@ -831,6 +831,33 @@ pub fn run() -> wry::Result<()> {
                     }
                 }
             }
+            Event::UserEvent(UserEvent::SetThemeColor(color)) => {
+                if crate::state::valid_theme_color(&color) {
+                    let _ = crate::state::write("theme-color.txt", &color);
+                    let script = format!("window.setThemeColor?.('{}')", color);
+                    let _ = toolbar.evaluate_script(&script);
+                    if let Some((_, view)) = warm_view.as_ref() { let _ = view.evaluate_script(&script); }
+                    if let Some(panel) = settings_panel.as_ref() { let _ = panel.evaluate_script(&script); }
+                    if let Some(panel) = close_confirmation.as_ref() { let _ = panel.evaluate_script(&script); }
+                    if let Some(panel) = resource_panel.as_ref() { let _ = panel.evaluate_script(&script); }
+                    if let Some(panel) = tab_panel.as_ref() { let _ = panel.evaluate_script(&script); }
+                    for tab in &tabs {
+                        if tab.address.starts_with("elite://") {
+                            if let Some(view) = tab.view.as_ref() { let _ = view.evaluate_script(&script); }
+                        }
+                    }
+                }
+            }
+            Event::UserEvent(UserEvent::SetHomeBackground(background)) => {
+                if crate::state::valid_home_background(&background) {
+                    let _ = crate::state::write("home-background.txt", &background);
+                    let script = format!("window.setHomeBackground?.('{}', false)", background);
+                    if let Some((_, view)) = warm_view.as_ref() { let _ = view.evaluate_script(&script); }
+                    for tab in tabs.iter().filter(|tab| tab.address == browser::NEW_TAB_ADDRESS) {
+                        if let Some(view) = tab.view.as_ref() { let _ = view.evaluate_script(&script); }
+                    }
+                }
+            }
             Event::UserEvent(UserEvent::SetSaveHistory(enabled)) => {
                 preferences.save_history = enabled;
                 if !enabled {

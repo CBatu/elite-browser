@@ -126,6 +126,33 @@ pub(crate) fn write(name: &str, value: &str) -> std::io::Result<()> {
     fs::write(path, value)
 }
 
+pub fn theme_color() -> String {
+    let value = read("theme-color.txt");
+    let value = value.trim();
+    if valid_theme_color(value) { value.to_owned() } else { "#55b6a0".to_owned() }
+}
+
+pub fn valid_theme_color(value: &str) -> bool {
+    value.len() == 7 && value.starts_with('#') && value[1..].bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+pub fn home_background() -> String {
+    let value = read("home-background.txt");
+    let value = value.trim();
+    if valid_home_background(value) { value.to_owned() } else { "default".to_owned() }
+}
+
+pub fn valid_home_background(value: &str) -> bool {
+    if matches!(value, "default" | "underw2" | "stp" | "sund") { return true; }
+    let Some((mime, encoded)) = value.strip_prefix("image:data:image/").and_then(|rest| rest.split_once(";base64,")) else {
+        return false;
+    };
+    matches!(mime, "jpeg" | "png" | "webp")
+        && !encoded.is_empty()
+        && encoded.len() <= 1_500_000
+        && encoded.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'='))
+}
+
 pub fn preferences() -> Preferences {
     let data = read("preferences.txt");
     let has_toolbar_preferences = data.lines().count() >= 10;

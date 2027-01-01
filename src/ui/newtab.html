@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Yeni Sekme</title>
   <style>
-    :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; }
+    :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; --theme-color: __THEME_COLOR__; }
     * { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100vh; color: #eee;
@@ -23,12 +23,12 @@
     .card { position: relative; min-width: 0; }
     .tile {
       width: 100%; height: 104px; border: 1px solid #ffffff25; border-radius: 12px;
-      background: linear-gradient(145deg, #262626e8, #111111ed);
+      background: linear-gradient(145deg, color-mix(in srgb, var(--theme-color) 28%, #262626e8), color-mix(in srgb, var(--theme-color) 12%, #111111ed));
       box-shadow: 0 5px 15px #0004; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 8px; padding: 10px;
       transition: background .15s, border-color .15s, transform .15s;
     }
-    .tile:hover { border-color: #ffffff70; background: #303030f2; transform: translateY(-2px); }
+    .tile:hover { border-color: var(--theme-color); background: #303030f2; transform: translateY(-2px); }
     .monogram { font-size: 25px; font-weight: 650; line-height: 1; color: #f2f2f2; }
     .monogram img { display: block; width: 34px; height: 34px; object-fit: contain; }
     .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #ddd; }
@@ -40,8 +40,8 @@
     .add .monogram svg { width: 20px; height: 20px; }
     .add:hover .monogram { background: #ffffff1c; border-color: #ffffff70; }
     .monogram svg { display: block; width: 36px; height: 36px; }
-    .search { display: flex; align-items: center; gap: 12px; margin: 22px auto 0; width: 100%; height: 50px; padding: 0 16px; border: 1px solid #ffffff30; border-radius: 12px; background: #141414ed; box-shadow: 0 5px 18px #0004; }
-    .search:focus-within { border-color: #aaa; }
+    .search { display: flex; align-items: center; gap: 12px; margin: 22px auto 0; width: 100%; height: 50px; padding: 0 16px; border: 1px solid #ffffff30; border-radius: 12px; background: color-mix(in srgb, var(--theme-color) 16%, #141414ed); box-shadow: 0 5px 18px #0004; }
+    .search:focus-within { border-color: var(--theme-color); }
     input { min-width: 0; color: #eee; background: #202020; border: 1px solid #555; border-radius: 8px; padding: 10px; }
     #query { flex: 1; background: transparent; border: 0; outline: 0; padding: 0; }
     .search-icon { color: #bbb; font-size: 21px; border: 0; background: transparent; padding: 4px; display: grid; place-items: center; }
@@ -52,11 +52,49 @@
     dialog form { display: grid; gap: 10px; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
     .actions button { background: #303030; border: 1px solid #555; border-radius: 8px; padding: 8px 14px; }
-    #error { color: #ddd; font-size: 12px; }
+    #error, #customize-error { color: #ddd; font-size: 12px; }
+    #customize-launcher { position: fixed; right: 18px; bottom: 18px; z-index: 30; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #ffffff35; border-radius: 14px; background: color-mix(in srgb, var(--theme-color) 24%, #17191ddd); box-shadow: 0 5px 18px #0006; }
+    #customize-launcher:hover { color: var(--theme-color); border-color: var(--theme-color); }
+    #customize-launcher svg { width: 20px; height: 20px; }
+    #customize-dialog { width: min(470px, calc(100% - 32px)); max-height: min(680px, calc(100% - 32px)); overflow: auto; padding: 22px; border: 1px solid color-mix(in srgb, var(--theme-color) 45%, #ffffff30); border-radius: 18px; background: color-mix(in srgb, var(--theme-color) 14%, #181a1feF); color: #eee; box-shadow: 0 22px 70px #0009; }
+    #customize-dialog::backdrop { background: #0008; backdrop-filter: blur(3px); }
+    .customize-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .customize-heading h2 { margin: 0; font-size: 20px; }
+    .customize-close { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #ffffff25; border-radius: 9px; background: #ffffff0b; }
+    .customize-section { display: grid; gap: 10px; margin: 16px 0; }
+    .customize-section h3 { margin: 0; font-size: 14px; }
+    .customize-section p { margin: 0; color: #b9bec6; font-size: 12px; }
+    .background-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .background-choice { height: 52px; border: 2px solid #ffffff35; border-radius: 10px; }
+    .background-choice[aria-pressed="true"] { border-color: var(--theme-color); box-shadow: 0 0 0 2px #0008; }
+    .background-choice[data-background="default"] { background: linear-gradient(140deg,#374151,#111827 55%,#3b2636); }
+    .background-choice[data-background="underw2"] { background: linear-gradient(140deg,#0b5262,#153b65 55%,#17243d); }
+    .background-choice[data-background="stp"] { background: linear-gradient(140deg,#244b3b,#102b27 55%,#283b2b); }
+    .background-choice[data-background="sund"] { background: linear-gradient(140deg,#c05e48,#613f62 55%,#202a47); }
+    .customize-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .theme-choice, #layout-mode, #background-file-label { border: 1px solid #ffffff25; border-radius: 9px; padding: 8px 11px; background: #ffffff0d; }
+    .theme-choice[aria-pressed="true"] { border-color: var(--theme-color); background: color-mix(in srgb, var(--theme-color) 24%, transparent); }
+    .theme-color-palette { display: flex; align-items: center; gap: 8px; }
+    .theme-color-choice { width: 28px; height: 28px; padding: 0; border: 2px solid #ffffff55; border-radius: 50%; background: var(--swatch); }
+    .theme-color-choice[aria-pressed="true"] { outline: 2px solid var(--swatch); outline-offset: 3px; }
+    #theme-color-picker { width: 42px; height: 34px; padding: 2px; border: 1px solid #ffffff35; border-radius: 8px; background: transparent; }
+    #background-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    #layout-mode { width: 100%; border-color: var(--theme-color); text-align: left; }
+    #layout-done { position: fixed; z-index: 80; top: 18px; right: 18px; border: 1px solid #ffffff45; border-radius: 10px; padding: 9px 14px; color: #fff; background: #202329; box-shadow: 0 5px 18px #0008; }
+    #layout-reset-active { position: fixed; z-index: 80; top: 18px; right: 92px; border: 1px solid #ffffff45; border-radius: 10px; padding: 9px 14px; color: #fff; background: #202329; box-shadow: 0 5px 18px #0008; }
+    body.layout-editing::after { content: ''; position: fixed; z-index: 50; inset: 0; background: #0007; pointer-events: none; }
+    body.layout-editing #date, body.layout-editing #tiles, body.layout-editing #search, body.layout-editing #customize-launcher { z-index: 60; touch-action: none; cursor: move; outline: 1px dashed #ffffff80; outline-offset: 5px; }
+    body.layout-editing #tiles *, body.layout-editing #search * { pointer-events: none; }
+    html[data-theme="light"] #customize-launcher { color: #30363c; background: #f4f6f8eF; border-color: #c5ccd4; }
+    html[data-theme="light"] #customize-dialog { color: #25282d; background: #f4f6f8f2; border-color: #c8ced6; }
+    html[data-theme="light"] .customize-section p { color: #535e6a; }
+    html[data-theme="light"] .customize-close, html[data-theme="light"] .theme-choice, html[data-theme="light"] #layout-mode, html[data-theme="light"] #layout-reset-active, html[data-theme="light"] #background-file-label { color: #25282d; background: #e3e7eb; border-color: #bfc7d0; }
+    html[data-theme="light"] #layout-done { color: #25282d; background: #f4f6f8; border-color: #c8ced6; }
+    html[data-theme="light"] #layout-reset-active { color: #25282d; background: #f4f6f8; border-color: #c8ced6; }
     @media (max-width: 420px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
 <style>__THEME_CSS__</style>
-  <script>window.setTheme = theme => { document.documentElement.dataset.theme = theme; };</script>
+  <script>window.setTheme = theme => { document.documentElement.dataset.theme = theme; window.updateHomeThemeChoices?.(theme); };</script>
 </head>
 <body>
   <main class="page">
@@ -67,6 +105,9 @@
       <input id="query" autocomplete="off" data-i18n-placeholder="searchHint" data-i18n-label="address">
     </form>
   </main>
+  <button id="customize-launcher" type="button" data-i18n-title="customizeUi" data-i18n-label="customizeUi" aria-label="Arayüzü özelleştir"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.8 3.2 4 4M3 17l3.8-.8L16.6 6.4a1.8 1.8 0 0 0-2.5-2.5L4.3 13.7 3 17Z"/><path d="m11.5 4.5 4 4"/></svg></button>
+  <button id="layout-reset-active" type="button" hidden data-i18n="resetLayout">Orijinal düzene dön</button>
+  <button id="layout-done" type="button" hidden data-i18n="done">Bitti</button>
   <dialog id="editor">
     <form id="add-form">
       <h2 data-i18n="newShortcut">Kısayol ekle</h2>
@@ -80,6 +121,12 @@
         <button type="submit" data-i18n="add">Ekle</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="customize-dialog">
+    <div class="customize-heading"><h2 data-i18n="customizeUi">Arayüzü özelleştir</h2><button class="customize-close" id="customize-close" type="button" data-i18n-title="close" aria-label="Kapat">×</button></div>
+    <section class="customize-section"><h3 data-i18n="background">Arka plan</h3><p data-i18n="backgroundInfo">Bir görünüm seç veya kendi görselini kullan.</p><div class="background-options"><button class="background-choice" data-background="default" type="button" data-i18n-label="backgroundDefault" aria-pressed="true"></button><button class="background-choice" data-background="underw2" type="button" data-i18n-label="backgroundUnderw2" aria-pressed="false"></button><button class="background-choice" data-background="stp" type="button" data-i18n-label="backgroundStp" aria-pressed="false"></button><button class="background-choice" data-background="sund" type="button" data-i18n-label="backgroundSund" aria-pressed="false"></button></div><label id="background-file-label" for="background-file" data-i18n="chooseImage">Görsel seç</label><input id="background-file" type="file" accept="image/*"><div id="customize-error" role="alert"></div></section>
+    <section class="customize-section"><h3 data-i18n="themeCustomize">Tema özelleştir</h3><div class="customize-controls"><button class="theme-choice" type="button" data-theme-choice="dark" data-i18n="darkTheme">Koyu</button><button class="theme-choice" type="button" data-theme-choice="light" data-i18n="lightTheme">Açık</button></div><div class="customize-controls"><label for="theme-color-picker" data-i18n="themeColor">Tema rengi</label><div class="theme-color-palette"><button class="theme-color-choice" type="button" data-theme-color="#55b6a0" aria-label="Turkuaz" title="Turkuaz" style="--swatch:#55b6a0"></button><button class="theme-color-choice" type="button" data-theme-color="#609cf5" aria-label="Mavi" title="Mavi" style="--swatch:#609cf5"></button><button class="theme-color-choice" type="button" data-theme-color="#a77af4" aria-label="Mor" title="Mor" style="--swatch:#a77af4"></button><button class="theme-color-choice" type="button" data-theme-color="#ee9864" aria-label="Turuncu" title="Turuncu" style="--swatch:#ee9864"></button><input id="theme-color-picker" type="color" value="#55b6a0"></div></div></section>
+    <section class="customize-section"><h3 data-i18n="layoutMode">Yerleşim</h3><p data-i18n="layoutInfo">Ana sayfadaki öğeleri sürükleyerek taşı.</p><button id="layout-mode" type="button" data-i18n="moveLayout">Öğelerin yerini değiştir</button></section>
   </dialog>
   <script>__I18N__</script>
   <script>__SITE_ICONS__</script>
@@ -100,10 +147,125 @@
     try { entries = JSON.parse(decode('__SHORTCUTS__') || '[]'); } catch (_) {}
     if (!Array.isArray(entries)) entries = [];
     const tiles = document.querySelector('#tiles');
+    const customizeDialog = document.querySelector('#customize-dialog');
+    const customizeLauncher = document.querySelector('#customize-launcher');
     const editor = document.querySelector('#editor');
     const urlInput = document.querySelector('#site-url');
     const nameInput = document.querySelector('#site-name');
     const error = document.querySelector('#error');
+    const backgroundChoices = [...document.querySelectorAll('.background-choice')];
+    const backgroundImages = {
+      default: 'linear-gradient(#0004, #0007), url("data:image/jpeg;base64,__BACKGROUND__")',
+      underw2: 'linear-gradient(#0004, #0007), url("data:image/jpeg;base64,__BACKGROUND_UNDERW2__")',
+      stp: 'linear-gradient(#0004, #0007), url("data:image/jpeg;base64,__BACKGROUND_STP__")',
+      sund: 'linear-gradient(#0004, #0007), url("data:image/jpeg;base64,__BACKGROUND_SUND__")'
+    };
+    const backgroundThemeColors = { default: '#55b6a0', underw2: '#63b7e8', stp: '#73c690', sund: '#efa36d' };
+    function storageGet(key, fallback) { try { return localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; } }
+    function storageSet(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
+    function applyBackground(value) {
+      document.body.style.backgroundImage = value.startsWith('image:')
+        ? `linear-gradient(#0004, #0007), url("${value.slice(6)}")`
+        : (backgroundImages[value] || backgroundImages.default);
+      backgroundChoices.forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.background === value));
+        button.style.backgroundImage = backgroundImages[button.dataset.background] || '';
+        button.style.backgroundSize = 'cover'; button.style.backgroundPosition = 'center';
+      });
+      if (value.startsWith('image:')) backgroundChoices.forEach(button => button.setAttribute('aria-pressed', 'false'));
+    }
+    window.setHomeBackground = (value, notify = true) => {
+      if (!['default', 'underw2', 'stp', 'sund'].includes(value) && !/^image:data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return;
+      homeBackground = value; storageSet('elite-home-background', value); applyBackground(value);
+      if (notify) send('home-background:' + value);
+    };
+    const configuredHomeBackground = '__HOME_BACKGROUND__';
+    let homeBackground = configuredHomeBackground === 'default'
+      ? storageGet('elite-home-background', configuredHomeBackground)
+      : configuredHomeBackground;
+    const oldBackgroundNames = { ocean: 'underw2', forest: 'stp', sunset: 'sund' };
+    if (oldBackgroundNames[homeBackground]) { homeBackground = oldBackgroundNames[homeBackground]; storageSet('elite-home-background', homeBackground); }
+    if (homeBackground !== configuredHomeBackground) window.setHomeBackground(homeBackground);
+    let homeThemeColor = '__THEME_COLOR__';
+    const themeColorChoices = [...document.querySelectorAll('.theme-color-choice')];
+    window.onThemeColorChanged = color => {
+      homeThemeColor = color;
+      const picker = document.querySelector('#theme-color-picker');
+      if (picker) picker.value = color;
+      themeColorChoices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeColor.toLowerCase() === color.toLowerCase())));
+    };
+    const applyThemeColor = color => { homeThemeColor = color; window.setThemeColor(color); send('theme-color:' + color); };
+    applyBackground(homeBackground);
+    window.setThemeColor(homeThemeColor);
+    document.querySelector('#theme-color-picker').value = /^#[\da-f]{6}$/i.test(homeThemeColor) ? homeThemeColor : '#55b6a0';
+    backgroundChoices.forEach(button => button.onclick = () => {
+      window.setHomeBackground(button.dataset.background);
+      const matchingColor = backgroundThemeColors[homeBackground];
+      if (matchingColor) applyThemeColor(matchingColor);
+    });
+    document.querySelector('#background-file').onchange = event => {
+      const file = event.target.files?.[0]; if (!file || !file.type.startsWith('image/')) return;
+      if (file.size > 1024 * 1024) { document.querySelector('#customize-error').textContent = t('imageTooLarge'); return; }
+      document.querySelector('#customize-error').textContent = '';
+      const reader = new FileReader(); reader.onload = () => window.setHomeBackground('image:' + reader.result);
+      reader.readAsDataURL(file);
+    };
+    document.querySelector('#theme-color-picker').oninput = event => applyThemeColor(event.target.value);
+    document.querySelector('#theme-color-picker').onchange = event => applyThemeColor(event.target.value);
+    themeColorChoices.forEach(button => button.onclick = () => applyThemeColor(button.dataset.themeColor));
+    const themeChoices = [...document.querySelectorAll('[data-theme-choice]')];
+    function updateThemeChoices(theme) { themeChoices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme))); }
+    window.updateHomeThemeChoices = updateThemeChoices;
+    updateThemeChoices(document.documentElement.dataset.theme || 'dark');
+    themeChoices.forEach(button => button.onclick = () => { const theme = button.dataset.themeChoice; window.setTheme(theme); updateThemeChoices(theme); send('theme:' + theme); });
+    customizeLauncher.onclick = () => { if (!document.body.classList.contains('layout-editing')) customizeDialog.showModal(); };
+    document.querySelector('#customize-close').onclick = () => customizeDialog.close();
+    customizeDialog.addEventListener('click', event => { if (event.target === customizeDialog) customizeDialog.close(); });
+    const layoutDone = document.querySelector('#layout-done');
+    const layoutReset = document.querySelector('#layout-reset-active');
+    const movableElements = [document.querySelector('#date'), tiles, document.querySelector('#search'), customizeLauncher];
+    let layoutPositions = {};
+    try { layoutPositions = JSON.parse(storageGet('elite-home-layout', '{}')) || {}; } catch (_) { layoutPositions = {}; }
+    function setMovablePosition(element, point) {
+      const x = Math.max(8, Math.min(innerWidth - element.offsetWidth - 8, point.x));
+      const y = Math.max(8, Math.min(innerHeight - element.offsetHeight - 8, point.y));
+      element.style.position = 'fixed'; element.style.left = x + 'px'; element.style.top = y + 'px'; element.style.width = point.width + 'px'; element.style.margin = '0';
+      element.style.zIndex = '60';
+      return { x, y, width: point.width };
+    }
+    Object.entries(layoutPositions).forEach(([id, point]) => { const element = document.getElementById(id); if (element && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.width)) setMovablePosition(element, point); });
+    function stopLayoutMode() {
+      document.body.classList.remove('layout-editing'); layoutDone.hidden = true; layoutReset.hidden = true;
+      movableElements.forEach(element => { element.onpointerdown = null; element.onpointermove = null; element.onpointerup = null; element.onpointercancel = null; });
+      if (Object.keys(layoutPositions).length) storageSet('elite-home-layout', JSON.stringify(layoutPositions));
+      else { try { localStorage.removeItem('elite-home-layout'); } catch (_) {} }
+    }
+    function resetHomeLayout() {
+      layoutPositions = {};
+      try { localStorage.removeItem('elite-home-layout'); } catch (_) {}
+      movableElements.forEach(element => {
+        element.onpointerdown = null; element.onpointermove = null; element.onpointerup = null; element.onpointercancel = null;
+        element.style.position = ''; element.style.left = ''; element.style.top = ''; element.style.width = ''; element.style.margin = ''; element.style.zIndex = '';
+      });
+      stopLayoutMode();
+    }
+    function startLayoutMode() {
+      customizeDialog.close(); document.body.classList.add('layout-editing'); layoutDone.hidden = false; layoutReset.hidden = false;
+      movableElements.forEach(element => {
+        if (!element.style.position) { const rect = element.getBoundingClientRect(); layoutPositions[element.id] = setMovablePosition(element, { x: rect.left, y: rect.top, width: rect.width }); }
+        element.onpointerdown = event => {
+          if (event.button !== 0) return; event.preventDefault();
+          const rect = element.getBoundingClientRect(); const start = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, width: rect.width };
+          element.setPointerCapture(event.pointerId);
+          element.onpointermove = move => { if (!move.buttons) return; layoutPositions[element.id] = setMovablePosition(element, { x: start.left + move.clientX - start.x, y: start.top + move.clientY - start.y, width: start.width }); };
+          element.onpointerup = element.onpointercancel = () => { storageSet('elite-home-layout', JSON.stringify(layoutPositions)); element.onpointermove = null; element.onpointerup = null; element.onpointercancel = null; };
+        };
+      });
+    }
+    document.querySelector('#layout-mode').onclick = startLayoutMode;
+    layoutReset.onclick = resetHomeLayout;
+    layoutDone.onclick = stopLayoutMode;
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('layout-editing')) stopLayoutMode(); });
     function save() { send('save-shortcuts:' + JSON.stringify(entries)); }
     function render() {
       tiles.replaceChildren();

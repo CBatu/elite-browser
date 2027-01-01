@@ -125,11 +125,25 @@ pub fn create_page(
         static BACKGROUND: std::sync::OnceLock<String> = std::sync::OnceLock::new();
         let background = BACKGROUND
             .get_or_init(|| crate::shortcuts::base64(include_bytes!("../../../assets/bg1.jpeg")));
+        static BACKGROUND_UNDERW2: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        static BACKGROUND_STP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        static BACKGROUND_SUND: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let underw2 = BACKGROUND_UNDERW2
+            .get_or_init(|| crate::shortcuts::base64(include_bytes!("../../../assets/underw2_home.jpg")));
+        let stp = BACKGROUND_STP
+            .get_or_init(|| crate::shortcuts::base64(include_bytes!("../../../assets/stp.jpeg")));
+        let sund = BACKGROUND_SUND
+            .get_or_init(|| crate::shortcuts::base64(include_bytes!("../../../assets/sund_home.jpg")));
         let shortcuts = crate::shortcuts::base64(crate::shortcuts::load().as_bytes());
         page.with_html(
             localized_html(include_str!("../../ui/newtab.html"))
                 .replace("__ELITE_TOKEN__", &shortcut_token)
                 .replace("__BACKGROUND__", background)
+                .replace("__BACKGROUND_UNDERW2__", underw2)
+                .replace("__BACKGROUND_STP__", stp)
+                .replace("__BACKGROUND_SUND__", sund)
+                .replace("__THEME_COLOR__", &crate::state::theme_color())
+                .replace("__HOME_BACKGROUND__", &crate::state::home_background())
                 .replace(
                     "__SHOW_ADD__",
                     if crate::state::preferences().show_add {
@@ -159,6 +173,14 @@ pub fn create_page(
                 .and_then(crate::state::Theme::parse)
             {
                 let _ = shortcut_proxy.send_event(UserEvent::SetTheme(theme));
+                return;
+            }
+            if is_new_tab && let Some(color) = action.strip_prefix("theme-color:").filter(|value| crate::state::valid_theme_color(value)) {
+                let _ = shortcut_proxy.send_event(UserEvent::SetThemeColor(color.to_owned()));
+                return;
+            }
+            if is_new_tab && let Some(value) = action.strip_prefix("home-background:").filter(|value| crate::state::valid_home_background(value)) {
+                let _ = shortcut_proxy.send_event(UserEvent::SetHomeBackground(value.to_owned()));
                 return;
             }
             if let Some(value) = action.strip_prefix("save-history:") {
